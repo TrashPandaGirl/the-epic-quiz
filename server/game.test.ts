@@ -1,0 +1,767 @@
+import { describe, expect, it } from 'vitest';
+import { Game } from './game.ts';
+import { fakeCatalog, seeded } from './testing/fakeCatalog.ts';
+import { applyPhaseMultipliers, buildPlan } from './plan.ts';
+import { SCORING, blitzPoints, estimatePoints, millionBank, millionSafeAmount } from './scoring.ts';
+import { q1Points } from './rounds/q1.ts';
+import { CEREMONY, ceremonyStep, placeGroups } from '../shared/ceremony.ts';
+import type { GameMode, GameSettings } from '../shared/types.ts';
+
+function setup(n = 3, mode: GameMode = 'ultimate', extra: Partial<GameSettings> = {}) {
+  let t = 1_000_000;
+  const game = new Game({ catalog: fakeCatalog(7), now: () => t, random: seeded(3) });
+  const ids = Array.from({ length: n }, (_, i) => game.join(`P${i}`, '🙂').id);
+  game.hostAction({ type: 'start', settings: { mode, length: 'short', shuffle: false, disabled: [], ...extra } });
+  game.hostAction({ type: 'next' }); // intro -> round
+  const r = () => game.state.round as any;
+  const advance = (ms: number) => { t += ms; game.tick(); };
+  const score = (pid: string) => game.state.players.find((p) => p.id === pid)!.score;
+  return { game, ids, r, advance, score, now: () => t };
+}
+
+describe('scoring helpers', () => {
+  it('million safety levels and bank', () => {
+    expect(millionSafeAmount(4)).toBe(0);
+    expect(millionSafeAmount(5)).toBe(300);
+    expect(millionSafeAmount(9)).toBe(300);
+    expect(millionSafeAmount(10)).toBe(1200);
+    expect(millionBank(0)).toBe(0);
+    expect(millionBank(7)).toBe(500); // 7 correct answers = 7th ladder step
+  });
+  it('estimate ranks by distance, ties share a place, exact doubles', () => {
+    expect(estimatePoints(100, { a: 90, b: 110, c: 150, d: 300 })).toEqual({ a: 300, b: 300, c: 200, d: 100 });
+    expect(estimatePoints(1000, { a: 1005, b: 900 })).toEqual({ a: 600, b: 200 });
+  });
+  it('blitz speed bonus', () => {
+    expect(blitzPoints(12000, 12000)).toBe(200);
+    expect(blitzPoints(0, 12000)).toBe(100);
+  });
+  it('q1 points by hints shown', () => {
+    expect(q1Points({ answer: 1, falseHint: null, shown: 1 }, 1, 2)).toBe(500);
+    expect(q1Points({ answer: 1, falseHint: 2, shown: 4 }, 1, 2)).toBe(300);
+    expect(q1Points({ answer: 0, falseHint: 2, shown: 2 }, 1, 2)).toBe(-100);
+  });
+  it('phase multipliers: halves ×1 / ×1.5, last before finale ×2', () => {
+    const m = applyPhaseMultipliers(Array.from({ length: 7 }, () => ({ kind: 'blitz' as const, opts: {}, multiplier: 1, title: '' }))).map((r) => r.multiplier);
+    expect(m).toEqual([1, 1, 1, 1.5, 1.5, 1.5, 2]);
+  });
+  it('ultimate medium plan', () => {
+    const plan = buildPlan({ mode: 'ultimate', length: 'medium', shuffle: false, disabled: [] });
+    expect(plan.map((r) => r.kind)).toEqual(['blitz', 'board', 'estimate', 'million', 'smart10', 'q1', 'board', 'finale']);
+    expect(plan[6].title).toBe('Das Board II');
+    expect(plan[6].multiplier).toBe(2);
+  });
+  it('ultimate in the host\'s own order: finale stays last, multipliers follow the position', () => {
+    const base = { mode: 'ultimate', length: 'medium', shuffle: false, disabled: [] } satisfies GameSettings;
+    const plan = buildPlan({ ...base, order: ['million', 'board', 'board', 'q1', 'blitz', 'smart10', 'estimate'] });
+    expect(plan.map((r) => r.kind)).toEqual(['million', 'board', 'board', 'q1', 'blitz', 'smart10', 'estimate', 'finale']);
+    expect(plan.map((r) => r.title).slice(1, 3)).toEqual(['Das Board', 'Das Board II']);
+    expect(plan.map((r) => r.multiplier)).toEqual([1, 1, 1, 1.5, 1.5, 1.5, 2, 1]);
+    // left-out rounds are skipped, rounds the order doesn't know follow at the end, nothing is lost or doubled
+    expect(buildPlan({ ...base, disabled: ['board'], order: ['q1', 'board', 'finale'] }).map((r) => r.kind)).toEqual(['q1', 'blitz', 'estimate', 'million', 'smart10', 'finale']);
+    expect(buildPlan({ ...base, order: 'kaputt' as any })).toEqual(buildPlan(base));
+  });
+});
+
+describe('blitz', () => {
+  it('answers count on the first tap, without confirming', () => {
+    const { game, ids, r } = setup(2, 'blitz');
+    game.playerAction(ids[1], { type: 'category', index: 0 });
+    expect(game.playerView(ids[0]).control).toMatchObject({ ui: 'choice', live: true, locked: false });
+    game.playerAction(ids[0], { type: 'choose', index: 1 });
+    game.playerAction(ids[0], { type: 'choose', index: 2 });
+    expect(r().answers[ids[0]].choice).toBe(1);
+    expect(game.playerView(ids[0]).control).toMatchObject({ selected: 1, locked: true });
+  });
+  it('last place picks category, answers score with speed bonus', () => {
+    const { game, ids, r, advance, score } = setup(3, 'blitz');
+    expect(r().stage).toBe('category');
+    expect(r().chooser).toBe(ids[2]); // all 0 → last in ranking order
+    game.playerAction(ids[0], { type: 'category', index: 0 }); // not the chooser: ignored
+    expect(r().stage).toBe('category');
+    game.playerAction(ids[2], { type: 'category', index: 1 });
+    expect(r().stage).toBe('question');
+    const correct = r().q.correct;
+    game.playerAction(ids[0], { type: 'choose', index: correct });
+    advance(6000);
+    game.playerAction(ids[1], { type: 'choose', index: (correct + 1) % 4 });
+    game.playerAction(ids[2], { type: 'choose', index: correct });
+    expect(r().stage).toBe('reveal');
+    expect(score(ids[0])).toBe(200);
+    expect(score(ids[1])).toBe(0);
+    expect(score(ids[2])).toBe(150);
+  });
+  it('times out to reveal and auto-advances', () => {
+    const { game, ids, r, advance } = setup(2, 'blitz');
+    game.playerAction(ids[1], { type: 'category', index: 0 });
+    advance(SCORING.blitz.seconds * 1000);
+    expect(r().stage).toBe('reveal');
+    advance(SCORING.revealSeconds * 1000);
+    expect(r().index).toBe(1);
+    expect(r().stage).toBe('question');
+  });
+});
+
+describe('board', () => {
+  function toOpen(ctx: ReturnType<typeof setup>, col = 0, row = 0) {
+    const chooser = ctx.r().chooser;
+    if (ctx.r().cells[col][row].dd) row = 1;
+    ctx.game.playerAction(chooser, { type: 'cell', col, row });
+    return row;
+  }
+  it('early buzz locks, wrong costs value, next buzzer wins and picks next', () => {
+    const c = setup(3, 'board');
+    const { game, ids, r, advance, score } = c;
+    const row = toOpen(c);
+    expect(r().stage).toBe('reading');
+    game.playerAction(ids[0], { type: 'buzz' }); // early
+    advance(r().deadline - c.now());
+    expect(r().stage).toBe('open');
+    game.playerAction(ids[0], { type: 'buzz' }); // still locked (0.5 s)
+    expect(r().stage).toBe('open');
+    game.playerAction(ids[1], { type: 'buzz' });
+    expect(r().buzzed).toBe(ids[1]);
+    game.hostAction({ type: 'judge', correct: false });
+    const v = SCORING.board.values[row];
+    expect(score(ids[1])).toBe(-v);
+    expect(r().stage).toBe('open');
+    game.playerAction(ids[1], { type: 'buzz' }); // already tried
+    expect(r().stage).toBe('open');
+    advance(600);
+    game.playerAction(ids[0], { type: 'buzz' });
+    game.hostAction({ type: 'judge', correct: true });
+    expect(score(ids[0])).toBe(v);
+    expect(r().stage).toBe('reveal');
+    game.hostAction({ type: 'next' });
+    expect(r().stage).toBe('select');
+    expect(r().chooser).toBe(ids[0]);
+  });
+  it('daily double wager is clamped and paid raw', () => {
+    const c = setup(2, 'board');
+    const { game, r, score } = c;
+    const col = r().cells.findIndex((cl: any[]) => cl.some((x) => x.dd));
+    const row = r().cells[col].findIndex((x: any) => x.dd);
+    const chooser = r().chooser;
+    game.playerAction(chooser, { type: 'cell', col, row });
+    expect(r().stage).toBe('wager');
+    game.playerAction(chooser, { type: 'wager', value: 'alles' } as any); // malformed: ignored
+    expect(r().stage).toBe('wager');
+    game.playerAction(chooser, { type: 'wager', value: 99999 });
+    expect(r().wager).toBe(500);
+    game.hostAction({ type: 'judge', correct: true });
+    expect(score(chooser)).toBe(500);
+  });
+  it('finishes after all 30 cells', () => {
+    const { game, r } = setup(2, 'board');
+    for (let i = 0; i < 30; i++) {
+      game.hostAction({ type: 'random' });
+      if (r().stage === 'wager') game.hostAction({ type: 'next' }); else { game.hostAction({ type: 'next' }); game.hostAction({ type: 'next' }); }
+      if (r()?.stage === 'answering') game.hostAction({ type: 'judge', correct: false });
+      game.hostAction({ type: 'next' });
+    }
+    expect(game.state.phase).toBe('end');
+  });
+});
+
+describe('million', () => {
+  it('phones and host keep the number of the question on screen while it is revealed, up to the last one', () => {
+    const c = setup(3, 'million');
+    c.game.hostAction({ type: 'next' }); c.game.hostAction({ type: 'next' }); // nobody sorted: someone is seated
+    const hot = c.r().hot;
+    for (let n = 1; n <= 15; n++) {
+      c.game.playerAction(hot, { type: 'lock', index: c.r().q.correct });
+      c.game.hostAction({ type: 'next' });
+      expect(c.r().stage).toBe('reveal');
+      expect((c.game.playerView(hot).control as any).title).toMatch(new RegExp(`^Frage ${n}/15 · um \\d`));
+      expect(c.game.hostView('').stage!.lines[0]).toContain(`Frage ${n}/15`);
+      c.game.hostAction({ type: 'next' });
+    }
+    expect(c.r().outcome).toMatchObject({ pid: hot, reason: 'won' });
+  });
+  function seatFirst(c: ReturnType<typeof setup>) {
+    const { game, ids, r } = c;
+    const shown: number[] = r().ff.shown;
+    const correctOrder = [0, 1, 2, 3].map((pos) => shown.indexOf(pos));
+    game.playerAction(ids[1], { type: 'order', order: correctOrder });
+    game.playerAction(ids[0], { type: 'order', order: [...correctOrder].reverse() });
+    game.playerAction(ids[2], { type: 'order', order: correctOrder });
+    expect(r().stage).toBe('fastest-reveal');
+    expect(r().hot).toBe(ids[1]); // fastest correct (same ms → first in sort is stable by insertion)
+    game.hostAction({ type: 'next' });
+    expect(r().stage).toBe('question');
+  }
+  function answer(c: ReturnType<typeof setup>, right: boolean) {
+    const q = c.r().q;
+    const idx = right ? q.correct : (q.correct + 1) % 4;
+    c.game.playerAction(c.r().hot, { type: 'lock', index: idx });
+    c.game.hostAction({ type: 'next' }); // reveal
+    c.game.hostAction({ type: 'next' }); // continue
+  }
+  it('climbs, wrong answer after level 6 keeps the safety level', () => {
+    const c = setup(3, 'million');
+    seatFirst(c);
+    for (let i = 0; i < 6; i++) answer(c, true);
+    expect(c.r().level).toBe(6);
+    answer(c, false);
+    expect(c.r().stage).toBe('seat-result');
+    expect(c.score(c.ids[1])).toBe(300);
+  });
+  it('quit takes the bank; play-along earns', () => {
+    const c = setup(3, 'million');
+    seatFirst(c);
+    const q = c.r().q;
+    c.game.playerAction(c.ids[0], { type: 'choose', index: q.correct });
+    answer(c, true);
+    expect(c.score(c.ids[0])).toBe(SCORING.million.playAlong);
+    answer(c, true);
+    c.game.playerAction(c.ids[1], { type: 'quit' });
+    expect(c.score(c.ids[1])).toBe(100);
+  });
+  it('jokers: fifty removes two wrong, audience collects votes, phone asks a friend', () => {
+    const c = setup(3, 'million');
+    seatFirst(c);
+    const hot = c.r().hot;
+    c.game.playerAction(hot, { type: 'joker', joker: 'fifty' });
+    expect(c.r().removed).toHaveLength(2);
+    expect(c.r().removed).not.toContain(c.r().q.correct);
+    c.game.playerAction(hot, { type: 'joker', joker: 'fifty' }); // used up
+    expect(c.r().removed).toHaveLength(2);
+    c.game.playerAction(hot, { type: 'joker', joker: 'audience' });
+    expect(c.r().stage).toBe('audience');
+    c.game.playerAction(c.ids[0], { type: 'choose', index: c.r().q.correct });
+    c.game.playerAction(c.ids[2], { type: 'choose', index: c.r().q.correct });
+    expect(c.r().stage).toBe('question');
+    c.game.playerAction(hot, { type: 'joker', joker: 'phone', friend: c.ids[2] });
+    expect(c.r().stage).toBe('phone');
+    c.game.playerAction(c.ids[2], { type: 'choose', index: c.r().q.correct });
+    expect(c.r().friendAnswer).toBe(c.r().q.correct);
+    expect(c.r().stage).toBe('question');
+  });
+  it('stakes match what is really paid out, on TV and phone', () => {
+    for (const end of ['quit', 'wrong'] as const) {
+      const c = setup(3, 'million');
+      seatFirst(c);
+      c.game.state.plan[0].multiplier = 1.5;
+      for (let i = 0; i < 6; i++) answer(c, true);
+      const stakes = { right: 750, quit: 600, wrong: 450 }; // level 7 / 6 / safety level 5, each × 1.5
+      expect(c.game.tvView('', '').stage).toMatchObject({ stakes });
+      expect(c.game.playerView(c.ids[1]).control).toMatchObject({ ui: 'hotseat', stakes });
+      if (end === 'quit') c.game.playerAction(c.ids[1], { type: 'quit' }); else answer(c, false);
+      expect(c.score(c.ids[1])).toBe(stakes[end]);
+    }
+  });
+  it('stakes stay valid on the top step', () => {
+    const c = setup(3, 'million');
+    seatFirst(c);
+    for (let i = 0; i < 14; i++) answer(c, true);
+    c.game.playerAction(c.ids[1], { type: 'lock', index: c.r().q.correct });
+    c.game.hostAction({ type: 'next' });
+    expect(c.r().level).toBe(15);
+    expect(c.game.tvView('', '').stage).toMatchObject({ stakes: { right: 3000, quit: 3000, wrong: 1200 } });
+  });
+  it('joker results sit on the answers, never on removed ones', () => {
+    const c = setup(3, 'million');
+    seatFirst(c);
+    const { correct } = c.r().q;
+    const notes = () => (c.game.tvView('', '').stage as any).notes as string[];
+    c.game.playerAction(c.ids[1], { type: 'joker', joker: 'audience' });
+    c.game.playerAction(c.ids[0], { type: 'choose', index: correct });
+    expect(notes().join('')).toBe(''); // secret while the vote is running
+    c.game.playerAction(c.ids[2], { type: 'choose', index: (correct + 1) % 4 });
+    expect(notes()[correct]).toBe('👥 50 %');
+    c.game.playerAction(c.ids[1], { type: 'joker', joker: 'phone', friend: c.ids[2] });
+    c.game.playerAction(c.ids[2], { type: 'choose', index: correct });
+    expect(notes()[correct]).toBe('👥 50 %\n📞 P2');
+    c.game.playerAction(c.ids[1], { type: 'joker', joker: 'fifty' });
+    for (const i of c.r().removed) expect(notes()[i]).toBe('');
+    expect((c.game.playerView(c.ids[1]).control as any).options[correct].note).toBe(notes()[correct]);
+  });
+  it('round ends after the configured hot seats', () => {
+    const c = setup(3, 'million', { length: 'short' }); // 3 seats in short single mode
+    for (let seat = 0; seat < 3; seat++) {
+      if (c.r().stage === 'fastest') c.game.hostAction({ type: 'next' });
+      if (c.r().stage === 'fastest-reveal') c.game.hostAction({ type: 'next' });
+      answer(c, false);
+      c.game.hostAction({ type: 'next' });
+    }
+    // everyone lost everything → 0:0:0 tie → tiebreak is appended instead of ending
+    expect(c.game.state.phase).toBe('scores');
+    expect(c.game.state.plan.at(-1)?.title).toBe('Stechen');
+  });
+});
+
+describe('smart10', () => {
+  it('correct earns chips, pass banks them, wrong loses them', () => {
+    const c = setup(2, 'smart10');
+    const { game, r, score } = c;
+    const [first, second] = r().order;
+    const items = r().q.items;
+    const right = (i: number) => items[i].answer;
+    game.playerAction(first, { type: 'smart10', item: 0, answer: right(0) });
+    c.advance(4000);
+    expect(r().turn).toBe(second);
+    game.playerAction(second, { type: 'smart10', item: 1, answer: !right(1) });
+    c.advance(4000);
+    expect(r().status[second]).toBe('out');
+    expect(r().turn).toBe(first);
+    game.playerAction(first, { type: 'smart10', item: 2, answer: right(2) });
+    c.advance(4000);
+    game.playerAction(first, { type: 'pass' });
+    expect(r().stage).toBe('question-end');
+    expect(score(first)).toBe(200);
+    expect(score(second)).toBe(0);
+  });
+});
+
+describe('q1', () => {
+  const Q = SCORING.q1;
+  it('earlier lock-in earns more; when all are in, the remaining hints follow quickly', () => {
+    const { game, ids, r, advance, score } = setup(2, 'q1');
+    const correct = r().q.correct;
+    game.playerAction(ids[0], { type: 'q1', answer: correct, falseHint: null });
+    advance(Q.hintSeconds * 1000);
+    expect(r().shown).toBe(2);
+    game.playerAction(ids[1], { type: 'q1', answer: correct, falseHint: 1 });
+    expect(r()).toMatchObject({ stage: 'hints', shown: 3 }); // next hint at once instead of waiting
+    advance(Q.fastHintSeconds * 1000);
+    expect(r().shown).toBe(4);
+    advance(Q.bonusSeconds * 1000);
+    expect(r().stage).toBe('reveal');
+    expect(score(ids[0])).toBe(500);
+    expect(score(ids[1])).toBe(400); // hint 1 is not the false one (fake catalog: falseHint = 2)
+  });
+  it('false hint can be marked and changed after locking in; answer and value stay fixed', () => {
+    const { game, ids, r, advance, score } = setup(2, 'q1');
+    const correct = r().q.correct;
+    game.playerAction(ids[1], { type: 'falseHint', hint: 0 }); // not locked in yet: ignored
+    expect(r().locks).toEqual({});
+    game.playerAction(ids[0], { type: 'q1', answer: correct, falseHint: 0 });
+    for (const hint of [2, 1.5, -1, '0', undefined]) game.playerAction(ids[0], { type: 'falseHint', hint } as any); // hint 2 not shown yet, rest malformed
+    expect(r().locks[ids[0]].falseHint).toBeNull();
+    game.playerAction(ids[1], { type: 'q1', answer: (correct + 1) % 4, falseHint: null });
+    advance(Q.fastHintSeconds * 1000);
+    game.playerAction(ids[0], { type: 'falseHint', hint: 1 });
+    game.playerAction(ids[0], { type: 'falseHint', hint: 2 });
+    game.playerAction(ids[0], { type: 'q1', answer: (correct + 1) % 4, falseHint: 0 }); // second answer: ignored
+    game.playerAction(ids[1], { type: 'falseHint', hint: 2 });
+    expect(game.playerView(ids[0]).control).toMatchObject({ ui: 'q1', submitted: { answer: correct, falseHint: 2 } });
+    advance(Q.fastHintSeconds * 1000);
+    advance(Q.bonusSeconds * 1000);
+    expect(r().stage).toBe('reveal');
+    game.playerAction(ids[0], { type: 'falseHint', hint: 0 }); // too late
+    expect(r().locks[ids[0]].falseHint).toBe(2);
+    expect(score(ids[0])).toBe(600); // 500 for the first hint + bonus
+    expect(score(ids[1])).toBe(-100); // no bonus without the right answer
+  });
+  it('last lock-in on the final hint never extends the timer', () => {
+    const { game, ids, r, advance, now } = setup(2, 'q1');
+    for (let i = 0; i < 3; i++) advance(Q.hintSeconds * 1000);
+    advance((Q.finalSeconds - 3) * 1000);
+    for (const id of ids) game.playerAction(id, { type: 'q1', answer: 0, falseHint: null });
+    expect(r().deadline - now()).toBe(3000);
+  });
+});
+
+describe('award ceremony', () => {
+  const at = (n: number, ms: number) => ceremonyStep(ms, n);
+  it('uncovers places from last to first; equal scores share a place', () => {
+    const groups = placeGroups([{ n: 'a', score: 500 }, { n: 'b', score: 900 }, { n: 'c', score: 500 }, { n: 'd', score: -100 }]);
+    expect(groups.map((g) => [g.place, g.players.map((p) => p.n).join()])).toEqual([[4, 'd'], [2, 'a,c'], [1, 'b']]);
+    expect(placeGroups([])).toEqual([]);
+  });
+  it('keeps the winner for last, after a drum roll', () => {
+    const { openMs, stepMs, finalMs, drumMs } = CEREMONY;
+    expect(at(3, 0)).toEqual({ shown: 0, drum: false });
+    expect(at(3, openMs)).toEqual({ shown: 1, drum: false });
+    expect(at(3, openMs + stepMs)).toEqual({ shown: 2, drum: false });
+    expect(at(3, openMs + stepMs + finalMs - drumMs)).toEqual({ shown: 2, drum: true });
+    expect(at(3, openMs + stepMs + finalMs)).toEqual({ shown: 3, drum: false });
+    expect(at(1, openMs)).toEqual({ shown: 1, drum: false }); // everyone tied, or a single player
+    expect(at(2, openMs + finalMs - 1).shown).toBe(1);
+  });
+  it('totals are secret from the judged finale until the ceremony, which starts at the end of the game', () => {
+    const { game, ids: [a, b], now } = setup(2, 'board');
+    game.hostAction({ type: 'adjust', pid: a, delta: 900 });
+    game.hostAction({ type: 'adjust', pid: b, delta: 300 });
+    game.state.plan = [{ kind: 'finale', opts: {}, multiplier: 1, title: 'Finale' }];
+    Object.assign(game.state, { phase: 'intro', round: null, roundIndex: 0 });
+    game.hostAction({ type: 'next' });
+    expect(game.playerView(a)).toMatchObject({ secretScores: false, endedAt: null }); // the totals matter for the bet
+    game.hostAction({ type: 'next' });
+    game.hostAction({ type: 'next' });
+    expect(game.playerView(a).secretScores).toBe(true);
+    for (const pid of [a, b]) game.hostAction({ type: 'judge', pid, correct: true });
+    expect((game.state.round as any).stage).toBe('reveal');
+    expect(game.playerView(a).secretScores).toBe(true);
+    game.hostAction({ type: 'next' });
+    expect(game.playerView(a)).toMatchObject({ phase: 'end', secretScores: false, endedAt: now() });
+  });
+});
+
+describe('finale & tiebreak & pause', () => {
+  it('wagers are clamped to own score, judged raw, ties trigger a tiebreak', () => {
+    let t = 0;
+    const game = new Game({ catalog: fakeCatalog(), now: () => t, random: seeded(9) });
+    const a = game.join('A', '🙂').id;
+    const b = game.join('B', '🙂').id;
+    game.hostAction({ type: 'start', settings: { mode: 'ultimate', length: 'short', shuffle: false, disabled: ['blitz', 'board', 'million', 'smart10', 'q1'] } });
+    expect(game.state.plan.map((p) => p.kind)).toEqual(['finale']);
+    game.hostAction({ type: 'adjust', pid: a, delta: 500 });
+    game.hostAction({ type: 'adjust', pid: b, delta: 300 });
+    game.hostAction({ type: 'next' });
+    game.playerAction(a, { type: 'wager', value: 1000 });
+    game.playerAction(b, { type: 'wager', value: 100 });
+    expect((game.state.round as any).wagers).toEqual({ [a]: 500, [b]: 100 });
+    game.playerAction(a, { type: 'text', value: 'falsch' });
+    game.playerAction(b, { type: 'text', value: 'richtig' });
+    game.hostAction({ type: 'judge', pid: a, correct: false });
+    game.hostAction({ type: 'judge', pid: b, correct: true });
+    expect(game.ranking().map((p) => p.score)).toEqual([400, 0]);
+    game.hostAction({ type: 'next' });
+    expect(game.state.phase).toBe('end');
+  });
+  it('finale: everyone bets at least a third, so a big lead can still be lost', () => {
+    const { game, ids: [lead, second, none, minus] } = setup(4, 'board');
+    for (const [pid, delta] of [[lead, 13337], [second, 5444], [minus, -200]] as const) game.hostAction({ type: 'adjust', pid, delta });
+    game.state.plan = [{ kind: 'finale', opts: {}, multiplier: 1, title: 'Finale' }];
+    Object.assign(game.state, { phase: 'intro', round: null, roundIndex: 0 });
+    game.hostAction({ type: 'next' });
+    expect(game.playerView(lead).control).toMatchObject({ ui: 'wager', min: 4446, max: 13337 });
+    expect(game.playerView(minus).control).toMatchObject({ min: 0, max: 0 });
+    for (const value of [NaN, 'alles', undefined, null]) game.playerAction(lead, { type: 'wager', value } as any);
+    expect((game.state.round as any).wagers).toEqual({});
+    game.playerAction(lead, { type: 'wager', value: 0 });
+    game.playerAction(second, { type: 'wager', value: 99999 });
+    game.hostAction({ type: 'next' }); // the others never bet: minimum applies
+    expect((game.state.round as any).wagers).toEqual({ [lead]: 4446, [second]: 5444, [none]: 0, [minus]: 0 });
+    for (const [pid, value] of [[lead, 'falsch'], [second, 'richtig']] as const) game.playerAction(pid, { type: 'text', value });
+    game.hostAction({ type: 'next' });
+    game.hostAction({ type: 'judge', pid: lead, correct: false });
+    game.hostAction({ type: 'judge', pid: second, correct: true });
+    expect(game.ranking()[0]).toMatchObject({ id: second, score: 10888 });
+  });
+  it('tie for first place appends a tiebreak round', () => {
+    let t = 0;
+    const game = new Game({ catalog: fakeCatalog(), now: () => t, random: seeded(9) });
+    const a = game.join('A', '🙂').id;
+    const b = game.join('B', '🙂').id;
+    game.hostAction({ type: 'start', settings: { mode: 'estimate', length: 'short', shuffle: false, disabled: [] } });
+    game.hostAction({ type: 'next' });
+    for (let i = 0; i < 5; i++) {
+      game.playerAction(a, { type: 'number', value: 1 });
+      game.playerAction(b, { type: 'number', value: 1 });
+      game.hostAction({ type: 'next' });
+    }
+    expect(game.state.phase).toBe('scores');
+    expect(game.spec?.kind).toBe('estimate');
+    game.hostAction({ type: 'next' });
+    expect(game.spec?.title).toBe('Stechen');
+  });
+  it('pause freezes deadlines and shifts them on resume', () => {
+    const c = setup(2, 'q1');
+    const d = c.r().deadline;
+    c.game.hostAction({ type: 'pause' });
+    c.advance(60_000);
+    expect(c.r().shown).toBe(1);
+    c.game.hostAction({ type: 'resume' });
+    expect(c.r().deadline).toBe(d + 60_000);
+  });
+});
+
+describe('host undo', () => {
+  function toAnswering(c: ReturnType<typeof setup>) {
+    const chooser = c.r().chooser;
+    const row = c.r().cells[0][0].dd ? 1 : 0;
+    c.game.playerAction(chooser, { type: 'cell', col: 0, row });
+    c.advance(c.r().deadline - c.now());
+    c.game.playerAction(c.ids[1], { type: 'buzz' });
+    return SCORING.board.values[row];
+  }
+  it('takes back a wrong judgement: score and stage', () => {
+    const c = setup(3, 'board');
+    const v = toAnswering(c);
+    c.game.hostAction({ type: 'judge', correct: false });
+    expect(c.score(c.ids[1])).toBe(-v);
+    expect(c.game.hostView('').undo).toBe(`✗ Falsch (−${v})`);
+    c.advance(3000);
+    c.game.hostAction({ type: 'undo' });
+    expect(c.score(c.ids[1])).toBe(0);
+    expect(c.r().buzzed).toBe(c.ids[1]);
+    expect(c.r().stage).toBe('answering');
+    expect(c.game.state.awards.at(-1)).toMatchObject({ pid: c.ids[1], delta: v });
+    c.game.hostAction({ type: 'judge', correct: true });
+    expect(c.score(c.ids[1])).toBe(v);
+  });
+  it('steps back several actions, skips no-ops, refuses while paused', () => {
+    const c = setup(2, 'board');
+    expect(c.game.hostView('').undo).toBe('Runde starten');
+    c.game.hostAction({ type: 'judge', correct: true }); // nobody buzzed: no-op
+    expect(c.game.hostView('').undo).toBe('Runde starten');
+    c.game.hostAction({ type: 'adjust', pid: c.ids[0], delta: 450 });
+    c.game.hostAction({ type: 'adjust', pid: c.ids[0], delta: -150 });
+    expect(c.game.hostView('').undo).toBe('-150 Punkte – P0');
+    c.game.hostAction({ type: 'pause' });
+    c.game.hostAction({ type: 'undo' });
+    expect(c.score(c.ids[0])).toBe(300);
+    c.game.hostAction({ type: 'resume' });
+    c.game.hostAction({ type: 'undo' });
+    c.game.hostAction({ type: 'undo' });
+    expect(c.score(c.ids[0])).toBe(0);
+    expect(c.game.hostView('').undo).toBe('Runde starten');
+  });
+  it('restores the time that was left on the round timer', () => {
+    const c = setup(2, 'q1');
+    c.advance(4000);
+    const left = c.r().deadline - c.now();
+    c.game.hostAction({ type: 'next' }); // next hint, fresh timer
+    c.advance(3000);
+    c.game.hostAction({ type: 'undo' });
+    expect(c.r().deadline - c.now()).toBe(left);
+  });
+  it('reopens a finished round, history resets on a new game', () => {
+    const c = setup(2, 'q1');
+    for (let i = 0; i < 100 && c.game.state.phase === 'round'; i++) c.game.hostAction({ type: 'next' });
+    expect(c.game.state.phase).not.toBe('round');
+    c.game.hostAction({ type: 'undo' });
+    expect(c.game.state.phase).toBe('round');
+    c.game.hostAction({ type: 'start', settings: c.game.state.settings });
+    expect(c.game.hostView('').undo).toBeNull();
+  });
+});
+
+describe('malformed input', () => {
+  it('a game without any round does not start', () => {
+    const { game } = setup(2, 'blitz');
+    game.hostAction({ type: 'toLobby' });
+    game.hostAction({ type: 'start', settings: { mode: 'ultimate', length: 'short', shuffle: false, disabled: ['blitz', 'board', 'million', 'smart10', 'q1', 'finale'] } });
+    expect(game.state.phase).toBe('lobby');
+  });
+  it('million fastest-finger ignores an order that is not an array of 0-3', () => {
+    const c = setup(3, 'million');
+    expect(c.r().stage).toBe('fastest');
+    for (const order of [5, null, undefined, 'abc', {}, [0, 1, 2], ['0', '1', '2', '3'], [0, 1, 2, 2], [0, 1, 2, NaN]]) {
+      expect(() => c.game.playerAction(c.ids[0], { type: 'order', order } as any)).not.toThrow();
+    }
+    expect(c.r().ffAnswers).toEqual({});
+    c.game.playerAction(c.ids[0], { type: 'order', order: [0, 1, 2, 3] });
+    expect(Object.keys(c.r().ffAnswers)).toEqual([c.ids[0]]);
+  });
+  it('host rename ignores non-string names', () => {
+    const c = setup(2);
+    for (const name of [undefined, null, false, 7, {}, []]) {
+      expect(() => c.game.hostAction({ type: 'rename', pid: c.ids[0], name } as any)).not.toThrow();
+    }
+    expect(c.game.state.players[0].name).toBe('P0');
+    c.game.hostAction({ type: 'rename', pid: c.ids[0], name: ' Jana ' });
+    expect(c.game.state.players[0].name).toBe('Jana');
+  });
+  it('host adjust ignores non-finite deltas instead of poisoning the score', () => {
+    const c = setup(2);
+    for (const delta of [undefined, null, NaN, Infinity, -Infinity, '50', {}, 1e308]) {
+      c.game.hostAction({ type: 'adjust', pid: c.ids[0], delta } as any);
+    }
+    expect(c.score(c.ids[0])).toBe(0);
+    c.game.hostAction({ type: 'adjust', pid: c.ids[0], delta: -150 });
+    expect(c.score(c.ids[0])).toBe(-150);
+  });
+});
+
+describe('ohne Quizmaster', () => {
+  const T = SCORING.noHost;
+  const solo = (n: number, mode: GameMode) => setup(n, mode, { noHost: true });
+  function buzzIn(c: ReturnType<typeof setup>, pid: string) {
+    const row = c.r().cells[0][0].dd ? 1 : 0;
+    c.game.playerAction(c.r().chooser, { type: 'cell', col: 0, row });
+    c.advance(c.r().deadline - c.now());
+    c.game.playerAction(pid, { type: 'buzz' });
+    return { cell: c.r().cells[0][row], value: SCORING.board.values[row] };
+  }
+
+  it('board: buzzer gets four options, game judges and moves on', () => {
+    const c = solo(5, 'board');
+    const { cell, value } = buzzIn(c, c.ids[1]);
+    expect(c.game.playerView(c.ids[1]).control).toMatchObject({ ui: 'choice', locked: false });
+    expect(c.game.playerView(c.ids[2]).control?.ui).toBe('buzzer');
+    c.game.playerAction(c.ids[2], { type: 'choose', index: cell.correct }); // not the one who buzzed
+    for (const index of [-1, 4, 1.5, NaN, '0', null]) c.game.playerAction(c.ids[1], { type: 'choose', index } as any);
+    expect(c.r().stage).toBe('answering');
+    c.game.playerAction(c.ids[1], { type: 'choose', index: (cell.correct + 1) % 4 });
+    expect(c.score(c.ids[1])).toBe(-value);
+    expect(c.r().stage).toBe('open');
+    c.game.playerAction(c.ids[2], { type: 'buzz' });
+    c.game.playerAction(c.ids[2], { type: 'choose', index: cell.correct });
+    expect(c.score(c.ids[2])).toBe(value);
+    expect(c.r().stage).toBe('reveal');
+    c.advance(T.revealSeconds * 1000);
+    expect(c.r().stage).toBe('select');
+    expect(c.r().chooser).toBe(c.ids[2]);
+    c.advance(T.pickSeconds * 1000); // chooser dawdles: random cell
+    expect(c.r().stage).not.toBe('select');
+  });
+  it('board: running out of time counts as wrong', () => {
+    const c = solo(3, 'board');
+    const { value } = buzzIn(c, c.ids[0]);
+    c.advance(T.answerSeconds * 1000);
+    expect(c.score(c.ids[0])).toBe(-value);
+    expect(c.r().stage).toBe('open');
+  });
+  it('finale: four options, one shot, judged automatically', () => {
+    const c = solo(3, 'board');
+    for (const id of c.ids) c.game.hostAction({ type: 'adjust', pid: id, delta: 500 });
+    c.game.state.plan = [{ kind: 'finale', opts: {}, multiplier: 1, title: 'Finale' }];
+    Object.assign(c.game.state, { phase: 'intro', round: null, roundIndex: 0, auto: null });
+    c.game.hostAction({ type: 'next' });
+    c.ids.forEach((id, i) => c.game.playerAction(id, { type: 'wager', value: 100 * (i + 1) }));
+    const right = c.r().q.correct;
+    c.game.playerAction(c.ids[0], { type: 'choose', index: right });
+    c.game.playerAction(c.ids[0], { type: 'choose', index: (right + 1) % 4 }); // too late
+    c.game.playerAction(c.ids[1], { type: 'choose', index: (right + 1) % 4 });
+    c.advance(SCORING.finale.answerSeconds * 1000); // third never answers
+    expect(c.r().stage).toBe('reveal');
+    expect(c.ids.map(c.score)).toEqual([667, 300, 200]); // 100 was raised to the minimum of 167
+    c.advance(T.finaleRevealSeconds * 1000);
+    expect(c.game.state.phase).toBe('end');
+  });
+  it('million: lock reveals by itself, dawdling leaves with the bank', () => {
+    const c = solo(5, 'million');
+    c.game.playerAction(c.ids[0], { type: 'order', order: [0, 1, 2, 3].map((i) => c.r().ff.shown.indexOf(i)) });
+    c.advance(SCORING.million.fastestSeconds * 1000);
+    c.advance(T.revealSeconds * 1000);
+    expect(c.r().hot).toBe(c.ids[0]);
+    c.game.playerAction(c.ids[0], { type: 'lock', index: c.r().q.correct });
+    c.advance(T.lockedSeconds * 1000);
+    expect(c.r().stage).toBe('reveal');
+    c.advance(T.revealSeconds * 1000);
+    expect(c.r().stage).toBe('question');
+    c.advance(T.hotSeatSeconds * 1000);
+    expect(c.r().outcome).toMatchObject({ pid: c.ids[0], reason: 'quit', amount: SCORING.million.ladder[0] });
+  });
+  it('the panel never carries question data', () => {
+    for (const mode of ['board', 'million', 'smart10', 'q1', 'estimate', 'blitz'] as GameMode[]) {
+      const c = solo(5, mode);
+      if (mode === 'board') buzzIn(c, c.ids[0]);
+      const stage = c.game.hostView('').stage!;
+      expect(stage.answer).toBeUndefined();
+      expect(stage.lines).toEqual(['Lösungen sind ausgeblendet, weil alle mitspielen.']);
+      expect(stage.buttons.some((b) => b.action.type === 'judge')).toBe(false);
+    }
+  });
+  it('pause freezes the automatic step; other actions do not restart it', () => {
+    const c = solo(2, 'estimate');
+    c.ids.forEach((id) => c.game.playerAction(id, { type: 'number', value: 5 }));
+    const at = c.game.state.auto!.at;
+    c.advance(2000);
+    c.game.hostAction({ type: 'adjust', pid: c.ids[0], delta: 50 });
+    expect(c.game.state.auto!.at).toBe(at);
+    c.game.hostAction({ type: 'pause' });
+    c.advance(60_000);
+    expect(c.r().index).toBe(0);
+    c.game.hostAction({ type: 'resume' });
+    expect(c.game.state.auto!.at).toBe(at + 60_000);
+  });
+  it('with a host nothing moves on by itself', () => {
+    const c = setup(2, 'estimate');
+    c.ids.forEach((id) => c.game.playerAction(id, { type: 'number', value: 5 }));
+    expect(c.game.deadline()).toBeNull();
+    expect(c.game.tvView('', '').autoNextAt).toBeNull();
+  });
+});
+
+describe('fairer Buzzer', () => {
+  const { buzzWindowMs, buzzMaxLagMs, earlyBuzzLockMs, rebuzzSeconds } = SCORING.board;
+  function green(n = 3) {
+    const c = setup(n, 'board');
+    c.game.connected = new Set(c.ids);
+    c.game.playerAction(c.r().chooser, { type: 'cell', col: 0, row: c.r().cells[0][0].dd ? 1 : 0 });
+    const open = () => c.advance(c.r().deadline - c.now());
+    const buzz = (i: number, reaction?: unknown) => c.game.playerAction(c.ids[i], { type: 'buzz', reaction } as any);
+    return { ...c, open, buzz };
+  }
+
+  it('shortest reaction wins even when it arrives later', () => {
+    const c = green();
+    c.open();
+    c.advance(310); c.buzz(0, 305);
+    expect(c.r().stage).toBe('open');
+    expect(c.game.playerView(c.ids[0]).control).toMatchObject({ state: 'locked', text: 'Gedrückt!' });
+    expect(c.game.playerView(c.ids[1]).control).toMatchObject({ state: 'ready' });
+    c.advance(200); c.buzz(1, 280); // pressed earlier, slow Wi-Fi
+    c.advance(buzzWindowMs - 200);
+    expect(c.r().buzzed).toBe(c.ids[1]);
+    expect((c.game.tvView('', '').stage as any).buzzes).toEqual([{ pid: c.ids[1], ms: 280 }, { pid: c.ids[0], ms: 305 }]);
+  });
+  it('decides at once when every connected player has pressed', () => {
+    const c = green();
+    c.game.connected.delete(c.ids[2]);
+    c.open();
+    c.advance(400); c.buzz(0, 390); c.buzz(1, 380);
+    expect(c.r().buzzed).toBe(c.ids[1]);
+  });
+  it('a press in the last moment still counts', () => {
+    const c = green();
+    c.open();
+    c.advance(c.r().deadline - c.now() - 10); c.buzz(0, 7900);
+    c.advance(buzzWindowMs);
+    expect(c.r().buzzed).toBe(c.ids[0]);
+  });
+  it('pressed before green but arriving after it is a false start', () => {
+    const c = green();
+    c.open();
+    c.advance(40); c.buzz(0, null);
+    c.advance(earlyBuzzLockMs); c.buzz(0, earlyBuzzLockMs - 20); // pressed while locked
+    expect(c.r().buzzes).toEqual([]);
+    c.buzz(0, earlyBuzzLockMs + 10);
+    c.advance(buzzWindowMs);
+    expect(c.r().buzzed).toBe(c.ids[0]);
+  });
+  it('a wrong answer opens a fresh race without the first player', () => {
+    const c = green();
+    c.open();
+    c.advance(300); c.buzz(0, 300); c.buzz(1, 310);
+    c.advance(buzzWindowMs);
+    c.game.hostAction({ type: 'judge', correct: false });
+    expect(c.r()).toMatchObject({ stage: 'open', buzzes: [], deadline: c.now() + rebuzzSeconds * 1000 });
+    c.advance(200); c.buzz(0, 1); c.buzz(2, 190); c.buzz(1, 150);
+    expect(c.r().buzzed).toBe(c.ids[1]);
+  });
+  it('malformed or implausible reactions fall back to what the server saw', () => {
+    for (const bad of [undefined, NaN, Infinity, '1', {}, [], 1e9]) {
+      const c = green();
+      c.open();
+      c.advance(700);
+      expect(() => c.buzz(0, bad)).not.toThrow();
+      expect(c.r().buzzes).toEqual([{ pid: c.ids[0], ms: 700 }]);
+    }
+    const c = green();
+    c.open();
+    c.advance(2000); c.buzz(0, -50);
+    expect(c.r().buzzes[0].ms).toBe(2000 - buzzMaxLagMs);
+  });
+  it('winner kicked during the window: next one gets it', () => {
+    const c = green();
+    c.open();
+    c.advance(300); c.buzz(0, 200); c.buzz(1, 300);
+    c.game.hostAction({ type: 'kick', pid: c.ids[0] });
+    c.advance(buzzWindowMs);
+    expect(c.r().buzzed).toBe(c.ids[1]);
+  });
+});
+
+describe('between rounds', () => {
+  it('the TV learns where everyone stood before the round, also after an undo', () => {
+    const { game, ids: [a, b] } = setup(2);
+    const tv = () => game.tvView('http://x/play', '');
+    const toScores = () => { for (let i = 0; i < 400 && game.state.phase === 'round'; i++) game.hostAction({ type: 'next' }); };
+    expect(tv().before).toBeNull();
+    game.hostAction({ type: 'adjust', pid: a, delta: 300 });
+    toScores();
+    expect(tv()).toMatchObject({ phase: 'scores', before: { [a]: 0, [b]: 0 } });
+    game.hostAction({ type: 'next' }); // scores -> intro
+    expect(tv().before).toBeNull();
+    game.hostAction({ type: 'next' }); // intro -> round
+    expect(game.state.roundScores).toMatchObject({ [a]: 300, [b]: 0 });
+    game.hostAction({ type: 'undo' });
+    game.hostAction({ type: 'undo' });
+    expect(tv()).toMatchObject({ phase: 'scores', before: { [a]: 0, [b]: 0 } });
+  });
+});

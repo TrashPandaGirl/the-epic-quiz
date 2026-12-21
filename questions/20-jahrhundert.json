@@ -1,0 +1,89 @@
+{
+  "category": "20. Jahrhundert",
+  "slug": "20-jahrhundert",
+  "emoji": "📻",
+  "questions": [
+    { "id": "20-jahrhundert-mc-001", "type": "mc", "difficulty": 1, "prompt": "In welchem Jahr fiel die Berliner Mauer?", "answer": "1989", "wrong": ["1987", "1990", "1991"] },
+    { "id": "20-jahrhundert-mc-002", "type": "mc", "difficulty": 1, "prompt": "Welcher US-Präsident sagte 1963 bei seinem Besuch in West-Berlin „Ich bin ein Berliner“?", "answer": "John F. Kennedy", "wrong": ["Richard Nixon", "Lyndon B. Johnson", "Dwight D. Eisenhower"] },
+    { "id": "20-jahrhundert-mc-003", "type": "mc", "difficulty": 1, "prompt": "In welchem Jahr endete der Zweite Weltkrieg?", "answer": "1945", "wrong": ["1943", "1944", "1946"] },
+    { "id": "20-jahrhundert-mc-004", "type": "mc", "difficulty": 1, "prompt": "Welche japanische Stadt wurde am 6. August 1945 durch die erste im Krieg eingesetzte Atombombe zerstört?", "answer": "Hiroshima", "wrong": ["Nagasaki", "Kyoto", "Osaka"], "note": "Drei Tage später traf die zweite Atombombe Nagasaki." },
+    { "id": "20-jahrhundert-mc-005", "type": "mc", "difficulty": 1, "prompt": "Welches als unsinkbar geltende Passagierschiff sank 1912 nach der Kollision mit einem Eisberg?", "answer": "Titanic", "wrong": ["Lusitania", "Britannic", "Queen Mary"] },
+    { "id": "20-jahrhundert-mc-006", "type": "mc", "difficulty": 1, "prompt": "Wie lautete die Abkürzung des ostdeutschen Staates, der von 1949 bis 1990 bestand?", "answer": "DDR", "wrong": ["BRD", "SBZ", "ČSSR"] },
+    { "id": "20-jahrhundert-mc-007", "type": "mc", "difficulty": 2, "prompt": "Wessen Ermordung am 28. Juni 1914 in Sarajevo löste den Ersten Weltkrieg aus?", "answer": "Erzherzog Franz Ferdinand", "wrong": ["Kaiser Franz Joseph", "Kronprinz Rudolf", "Kaiserin Elisabeth"], "note": "Der Thronfolger und seine Frau Sophie wurden vom Attentäter Gavrilo Princip erschossen." },
+    { "id": "20-jahrhundert-mc-008", "type": "mc", "difficulty": 2, "prompt": "Welcher britische Premierminister führte sein Land ab 1940 durch den Zweiten Weltkrieg?", "answer": "Winston Churchill", "wrong": ["Neville Chamberlain", "Clement Attlee", "Anthony Eden"] },
+    { "id": "20-jahrhundert-mc-009", "type": "mc", "difficulty": 2, "prompt": "Welcher Bürgerrechtler hielt 1963 in Washington die Rede „I Have a Dream“?", "answer": "Martin Luther King", "wrong": ["Malcolm X", "Jesse Jackson", "Ralph Abernathy"] },
+    { "id": "20-jahrhundert-mc-010", "type": "mc", "difficulty": 2, "prompt": "Welcher sowjetische Staatschef leitete ab 1985 mit „Glasnost“ und „Perestroika“ tiefgreifende Reformen ein?", "answer": "Michail Gorbatschow", "wrong": ["Boris Jelzin", "Leonid Breschnew", "Juri Andropow"] },
+    { "id": "20-jahrhundert-mc-011", "type": "mc", "difficulty": 2, "prompt": "Auf dem Gebiet welches heutigen Staates liegt Tschernobyl, Schauplatz der Reaktorkatastrophe von 1986?", "answer": "Ukraine", "wrong": ["Russland", "Belarus", "Litauen"], "note": "Besonders stark vom radioaktiven Niederschlag betroffen war auch das benachbarte Belarus." },
+    { "id": "20-jahrhundert-mc-012", "type": "mc", "difficulty": 2, "prompt": "Welcher indische Unabhängigkeitskämpfer setzte auf gewaltlosen Widerstand und wurde 1948 ermordet?", "answer": "Mahatma Gandhi", "wrong": ["Jawaharlal Nehru", "Subhas Chandra Bose", "Muhammad Ali Jinnah"] },
+    { "id": "20-jahrhundert-mc-013", "type": "mc", "difficulty": 3, "prompt": "Wie nannten die West-Berliner die Flugzeuge, die ihre Stadt während der Blockade 1948/49 aus der Luft versorgten?", "answer": "Rosinenbomber", "wrong": ["Kaugummiflieger", "Brotbomber", "Luftbrückler"], "note": "Manche Piloten warfen für die Kinder Süßigkeiten an kleinen Fallschirmen ab." },
+    { "id": "20-jahrhundert-mc-014", "type": "mc", "difficulty": 3, "prompt": "Welches westafrikanische Land hieß bis zu seiner Unabhängigkeit 1957 „Goldküste“?", "answer": "Ghana", "wrong": ["Elfenbeinküste", "Nigeria", "Sierra Leone"] },
+    { "id": "20-jahrhundert-mc-015", "type": "mc", "difficulty": 3, "prompt": "Wie heißt die Reformbewegung in der Tschechoslowakei, die Truppen des Warschauer Pakts im August 1968 niederschlugen?", "answer": "Prager Frühling", "wrong": ["Samtene Revolution", "Charta 77", "Solidarność"] },
+    { "id": "20-jahrhundert-mc-016", "type": "mc", "difficulty": 3, "prompt": "Welcher deutsche Bundeskanzler kniete 1970 in Warschau vor dem Denkmal für die Helden des Ghetto-Aufstands nieder?", "answer": "Willy Brandt", "wrong": ["Helmut Schmidt", "Konrad Adenauer", "Kurt Georg Kiesinger"] },
+    { "id": "20-jahrhundert-mc-017", "type": "mc", "difficulty": 3, "prompt": "Wie hieß das deutsche Luftschiff, das 1937 bei der Landung in Lakehurst (USA) in Flammen aufging?", "answer": "Hindenburg", "wrong": ["Graf Zeppelin", "Bodensee", "Schwaben"], "note": "Das Unglück beendete praktisch das Zeitalter der Passagier-Luftschiffe." },
+    { "id": "20-jahrhundert-mc-018", "type": "mc", "difficulty": 3, "prompt": "Wie nannte man die Hilfspakete, die nach 1945 aus den USA an hungernde Menschen in Europa geschickt wurden?", "answer": "CARE-Pakete", "wrong": ["Marshall-Pakete", "Liberty-Pakete", "Truman-Pakete"], "note": "CARE stand ursprünglich für „Cooperative for American Remittances to Europe“." },
+    { "id": "20-jahrhundert-mc-019", "type": "mc", "difficulty": 4, "prompt": "Welcher Politiker stand sowohl 1918 als auch 1945 an der Spitze der ersten Regierung einer neuen österreichischen Republik?", "answer": "Karl Renner", "wrong": ["Leopold Figl", "Ignaz Seipel", "Julius Raab"], "note": "Renner wurde Ende 1945 auch erster Bundespräsident der Zweiten Republik." },
+    { "id": "20-jahrhundert-mc-020", "type": "mc", "difficulty": 4, "prompt": "In welchem Kurort auf der Krim berieten Churchill, Roosevelt und Stalin im Februar 1945 über die Nachkriegsordnung?", "answer": "Jalta", "wrong": ["Sewastopol", "Simferopol", "Feodossija"], "note": "Die Konferenz fand im Liwadija-Palast statt, der ehemaligen Sommerresidenz des Zaren." },
+    { "id": "20-jahrhundert-mc-021", "type": "mc", "difficulty": 4, "prompt": "Welcher SED-Funktionär verlas am 9. November 1989 in einer Pressekonferenz die neue Reiseregelung, die zur Maueröffnung führte?", "answer": "Günter Schabowski", "wrong": ["Egon Krenz", "Erich Mielke", "Hans Modrow"] },
+    { "id": "20-jahrhundert-mc-022", "type": "mc", "difficulty": 4, "prompt": "An welcher Grenze fand im August 1989 das „Paneuropäische Picknick“ statt, bei dem Hunderte DDR-Bürger in den Westen flohen?", "answer": "Österreich–Ungarn", "wrong": ["Österreich–Tschechoslowakei", "Ungarn–Jugoslawien", "BRD–DDR"], "note": "Das Picknick fand bei Sopron statt, nahe dem burgenländischen St. Margarethen." },
+    { "id": "20-jahrhundert-mc-023", "type": "mc", "difficulty": 4, "prompt": "Entlang welches Breitengrads wurde Korea 1945 in eine sowjetische und eine amerikanische Besatzungszone geteilt?", "answer": "38. Breitengrad", "wrong": ["17. Breitengrad", "36. Breitengrad", "40. Breitengrad"], "note": "Am 17. Breitengrad wurde 1954 Vietnam geteilt." },
+    { "id": "20-jahrhundert-mc-024", "type": "mc", "difficulty": 4, "prompt": "In welchem Ort bei Paris wurde 1919 der Friedensvertrag zwischen den Alliierten und Österreich unterzeichnet?", "answer": "Saint-Germain-en-Laye", "wrong": ["Versailles", "Sèvres", "Neuilly-sur-Seine"] },
+    { "id": "20-jahrhundert-mc-025", "type": "mc", "difficulty": 5, "prompt": "Wie heißt das abgefangene Telegramm von 1917, in dem Deutschland Mexiko ein Bündnis gegen die USA anbot?", "answer": "Zimmermann-Depesche", "wrong": ["Emser Depesche", "Krüger-Depesche", "Bülow-Depesche"], "note": "Die Depesche trug zum Kriegseintritt der USA bei." },
+    { "id": "20-jahrhundert-mc-026", "type": "mc", "difficulty": 5, "prompt": "Welcher sowjetische Offizier stufte 1983 einen Satellitenalarm über angreifende US-Raketen richtig als Fehlalarm ein?", "answer": "Stanislaw Petrow", "wrong": ["Wassili Archipow", "Oleg Penkowski", "Juri Andropow"] },
+    { "id": "20-jahrhundert-mc-027", "type": "mc", "difficulty": 5, "prompt": "Wer führte Kenia ab der Unabhängigkeit 1963 als Premierminister und später als erster Präsident?", "answer": "Jomo Kenyatta", "wrong": ["Julius Nyerere", "Kwame Nkrumah", "Patrice Lumumba"] },
+    { "id": "20-jahrhundert-mc-028", "type": "mc", "difficulty": 5, "prompt": "In welcher indonesischen Stadt trafen sich 1955 Vertreter von 29 asiatischen und afrikanischen Staaten zu einer Konferenz, einem Vorläufer der Blockfreien-Bewegung?", "answer": "Bandung", "wrong": ["Jakarta", "Surabaya", "Yogyakarta"] },
+    { "id": "20-jahrhundert-mc-029", "type": "mc", "difficulty": 5, "prompt": "Welcher ungarische Ministerpräsident des Volksaufstands von 1956 wurde 1958 hingerichtet?", "answer": "Imre Nagy", "wrong": ["János Kádár", "Mátyás Rákosi", "Ernő Gerő"], "note": "Rund 180.000 Ungarn flohen nach dem Aufstand nach Österreich." },
+    { "id": "20-jahrhundert-mc-030", "type": "mc", "difficulty": 5, "prompt": "Wie hieß der 1944 vorgelegte US-Plan, Deutschland nach dem Krieg in einen Agrarstaat umzuwandeln?", "answer": "Morgenthau-Plan", "wrong": ["Marshallplan", "Dawes-Plan", "Young-Plan"] },
+
+    { "id": "20-jahrhundert-estimate-001", "type": "estimate", "difficulty": 3, "prompt": "Wie viele Kilometer lang war die gesamte Grenzanlage rund um West-Berlin?", "answer": 155, "unit": "km" },
+    { "id": "20-jahrhundert-estimate-002", "type": "estimate", "difficulty": 2, "prompt": "Wie viele Jahre verbrachte Nelson Mandela insgesamt in Haft, bevor er 1990 freikam?", "answer": 27, "unit": "Jahre" },
+    { "id": "20-jahrhundert-estimate-003", "type": "estimate", "difficulty": 3, "prompt": "Wie viele Tage dauerte die Kubakrise im Oktober 1962?", "answer": 13, "unit": "Tage" },
+    { "id": "20-jahrhundert-estimate-004", "type": "estimate", "difficulty": 4, "prompt": "Wie viele Tage dauerte die Belagerung von Sarajevo (April 1992 bis Februar 1996)?", "answer": 1425, "unit": "Tage" },
+
+    { "id": "20-jahrhundert-order-001", "type": "order", "difficulty": 2, "prompt": "Bringe diese Ereignisse in die richtige Reihenfolge, beginnend mit dem frühesten.", "items": ["Oktoberrevolution in Russland", "Börsencrash an der Wall Street", "Kubakrise", "Erste Mondlandung"] },
+    { "id": "20-jahrhundert-order-002", "type": "order", "difficulty": 4, "prompt": "Sortiere diese Länder nach dem Jahr ihrer Unabhängigkeit, beginnend mit dem frühesten.", "items": ["Indien", "Algerien", "Angola", "Namibia"] },
+
+    { "id": "20-jahrhundert-smart10-001", "type": "smart10", "difficulty": 3, "prompt": "War dieser Staat 1955 Gründungsmitglied des Warschauer Pakts?", "answerKind": "bool", "items": [
+      { "label": "Polen", "answer": true },
+      { "label": "Jugoslawien", "answer": false },
+      { "label": "Ungarn", "answer": true },
+      { "label": "Finnland", "answer": false },
+      { "label": "Tschechoslowakei", "answer": true },
+      { "label": "Österreich", "answer": false },
+      { "label": "DDR", "answer": true },
+      { "label": "Kuba", "answer": false },
+      { "label": "Albanien", "answer": true },
+      { "label": "Rumänien", "answer": true }
+    ] },
+    { "id": "20-jahrhundert-smart10-002", "type": "smart10", "difficulty": 3, "prompt": "In welchem Jahr geschah es?", "answerKind": "number", "items": [
+      { "label": "Beginn des Ersten Weltkriegs", "answer": 1914 },
+      { "label": "Hitler wird Reichskanzler", "answer": 1933 },
+      { "label": "Gründung des Staates Israel", "answer": 1948 },
+      { "label": "Ausrufung der Volksrepublik China", "answer": 1949 },
+      { "label": "Unterzeichnung des Österreichischen Staatsvertrags", "answer": 1955 },
+      { "label": "Bau der Berliner Mauer", "answer": 1961 },
+      { "label": "Ermordung von John F. Kennedy", "answer": 1963 },
+      { "label": "Fall von Saigon", "answer": 1975 },
+      { "label": "Reaktorunglück von Tschernobyl", "answer": 1986 },
+      { "label": "Deutsche Wiedervereinigung", "answer": 1990 }
+    ] },
+
+    { "id": "20-jahrhundert-q1-001", "type": "q1", "difficulty": 3, "answer": "Charles de Gaulle", "hints": [
+      "1946 wurde er zum ersten Präsidenten der Vierten Republik gewählt.",
+      "Im Juni 1940 war er kurzzeitig Unterstaatssekretär im französischen Kriegsministerium.",
+      "Am 18. Juni 1940 rief er über die BBC zum Widerstand auf.",
+      "Der größte Flughafen von Paris trägt seinen Namen."
+    ], "falseHint": 0, "wrong": ["Philippe Pétain", "Georges Pompidou", "François Mitterrand"] },
+    { "id": "20-jahrhundert-q1-002", "type": "q1", "difficulty": 3, "answer": "Leopold Figl", "hints": [
+      "Ab 1938 war er im KZ Dachau inhaftiert.",
+      "Im Dezember 1945 wurde er Bundeskanzler.",
+      "1957 wurde er zum Bundespräsidenten gewählt.",
+      "1955 zeigte er den unterzeichneten Staatsvertrag vom Balkon des Belvedere."
+    ], "falseHint": 2, "wrong": ["Julius Raab", "Karl Renner", "Adolf Schärf"] },
+    { "id": "20-jahrhundert-q1-003", "type": "q1", "difficulty": 3, "answer": "Josip Broz Tito", "hints": [
+      "Im Ersten Weltkrieg kämpfte er als Soldat der k.u.k. Armee.",
+      "Im Zweiten Weltkrieg führte er die kommunistischen Partisanen an.",
+      "Er war einer der Gründerväter der Bewegung der Blockfreien Staaten.",
+      "Unter seiner Führung trat sein Land 1955 dem Warschauer Pakt bei."
+    ], "falseHint": 3, "wrong": ["Enver Hoxha", "Nicolae Ceaușescu", "Todor Schiwkow"] }
+  ]
+}

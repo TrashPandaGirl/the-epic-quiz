@@ -1,0 +1,75 @@
+// Every point value of the game lives here. Tune after a test round.
+// All values are BASE points; the engine multiplies them with the round multiplier
+// (except wagers, which are paid out exactly as set).
+
+export const SCORING = {
+  blitz: { correct: 100, speedBonusMax: 100, seconds: 12 },
+  estimate: { places: [300, 200, 100], exactFactor: 2, exactTolerance: 0.01, seconds: 30 },
+  board: {
+    values: [100, 200, 300, 400, 500], // per row; multiplied by the round multiplier on screen and in payout
+    readMsBase: 2500, readMsPerChar: 45, readMsMax: 9000,
+    buzzSeconds: 8, rebuzzSeconds: 6, earlyBuzzLockMs: 500,
+    // Fair buzzer: after the first press, wait this long for presses still on their way, then the
+    // shortest reaction wins. A phone can claim at most buzzMaxLagMs of Wi-Fi delay.
+    buzzWindowMs: 250, buzzMaxLagMs: 500,
+    dailyDoubleMinMax: 500, // wager cap is max(own score, this × multiplier)
+  },
+  million: {
+    // 15 steps, safety levels after question 5 and 10 (index 4 and 9).
+    ladder: [50, 100, 150, 200, 300, 400, 500, 700, 900, 1200, 1500, 1800, 2200, 2600, 3000],
+    safeLevels: [5, 10],
+    difficultyByLevel: [1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5] as const,
+    playAlong: 50, fastestSeconds: 30, audienceSeconds: 20, phoneSeconds: 30,
+  },
+  smart10: { chip: 100, turnSeconds: 45 },
+  q1: { byHintsShown: [500, 400, 300, 200], wrong: -100, falseHintBonus: 100, hintSeconds: 10, finalSeconds: 12,
+    // Once everyone has locked in, the remaining hints follow quickly; then there is a moment left to mark the false one.
+    fastHintSeconds: 4, bonusSeconds: 8 },
+  // Everyone bets at least this share of their points, so a big lead can still be lost
+  // (a third keeps leads of up to three times the runner-up's score in reach).
+  finale: { wagerSeconds: 40, answerSeconds: 45, minWagerShare: 1 / 3 },
+  // "Ohne Quizmaster": how long each screen stays before the game moves on by itself,
+  // and how long a player may take where a host would otherwise decide.
+  noHost: {
+    introSeconds: 15, scoresSeconds: 10, revealSeconds: 8, lockedSeconds: 3, finaleRevealSeconds: 15,
+    pickSeconds: 30, answerSeconds: 12, hotSeatSeconds: 90,
+  },
+  revealSeconds: 6, // auto-advance after a reveal where nothing needs the host
+};
+
+/** Points kept when the hot seat answers level `reached` (0-based count of correct answers) wrong. */
+export function millionSafeAmount(reached: number): number {
+  const safe = SCORING.million.safeLevels.filter((l) => l <= reached).pop();
+  return safe ? SCORING.million.ladder[safe - 1] : 0;
+}
+
+/** Banked amount after `reached` correct answers (what you take home when quitting). */
+export function millionBank(reached: number): number {
+  return reached > 0 ? SCORING.million.ladder[reached - 1] : 0;
+}
+
+export function blitzPoints(msLeft: number, msTotal: number): number {
+  const frac = Math.max(0, Math.min(1, msLeft / msTotal));
+  return SCORING.blitz.correct + Math.round(SCORING.blitz.speedBonusMax * frac);
+}
+
+/** Rank answers by distance; equal distances share a place. Returns base points per player id. */
+export function estimatePoints(answer: number, guesses: Record<string, number>): Record<string, number> {
+  const { places, exactFactor, exactTolerance } = SCORING.estimate;
+  const entries = Object.entries(guesses).map(([pid, g]) => ({ pid, d: Math.abs(g - answer) }));
+  const distinct = [...new Set(entries.map((e) => e.d))].sort((a, b) => a - b);
+  const out: Record<string, number> = {};
+  for (const e of entries) {
+    const place = distinct.indexOf(e.d);
+    let pts = places[place] ?? 0;
+    const exact = answer === 0 ? e.d === 0 : e.d / Math.abs(answer) <= exactTolerance;
+    if (exact) pts = Math.max(pts, places[0]) * exactFactor;
+    if (pts) out[e.pid] = pts;
+  }
+  return out;
+}
+
+export function boardReadMs(text: string): number {
+  const b = SCORING.board;
+  return Math.min(b.readMsMax, b.readMsBase + text.length * b.readMsPerChar);
+}

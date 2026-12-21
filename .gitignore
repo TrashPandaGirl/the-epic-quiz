@@ -1,0 +1,12 @@
+node_modules
+dist
+# Spielstände, Quizmaster-PIN und gemeldete Fragen
+data
+# Lokale Arbeitsnotizen und Werkzeug-Einstellungen
+tasks
+.ux
+.claude
+.DS_Store
+# Nur die Übersichtsbilder kommen ins Repo, die Einzelbilder sind zu groß
+screenshots/*
+!screenshots/uebersicht

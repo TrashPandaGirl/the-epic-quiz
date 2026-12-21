@@ -1,0 +1,78 @@
+{
+  "category": "Erfindungen & Technik",
+  "slug": "erfindungen-technik",
+  "emoji": "💡",
+  "questions": [
+    {"id": "erfindungen-technik-mc-001", "type": "mc", "difficulty": 1, "prompt": "Wer entwickelte um 1450 in Mainz den Buchdruck mit beweglichen Metalllettern?", "answer": "Johannes Gutenberg", "wrong": ["Albrecht Dürer", "Martin Luther", "Johannes Kepler"]},
+    {"id": "erfindungen-technik-mc-002", "type": "mc", "difficulty": 1, "prompt": "Welcher US-Erfinder ließ sich 1880 eine Glühlampe mit Kohlefaden patentieren und eröffnete 1882 in New York ein Elektrizitätswerk?", "answer": "Thomas Alva Edison", "wrong": ["Nikola Tesla", "Alexander Graham Bell", "George Westinghouse"]},
+    {"id": "erfindungen-technik-mc-003", "type": "mc", "difficulty": 1, "prompt": "Wer erhielt 1876 in den USA das Patent auf das Telefon?", "answer": "Alexander Graham Bell", "wrong": ["Thomas Alva Edison", "Samuel Morse", "Guglielmo Marconi"], "note": "Der Deutsche Philipp Reis hatte schon 1861 einen Apparat zur Tonübertragung vorgeführt."},
+    {"id": "erfindungen-technik-mc-004", "type": "mc", "difficulty": 1, "prompt": "Welcher schwedische Chemiker erfand 1867 das Dynamit und stiftete später einen berühmten Preis?", "answer": "Alfred Nobel", "wrong": ["Anders Celsius", "Carl von Linné", "Svante Arrhenius"]},
+    {"id": "erfindungen-technik-mc-005", "type": "mc", "difficulty": 1, "prompt": "Welchem Brüderpaar gelang 1903 bei Kitty Hawk der erste gesteuerte Motorflug?", "answer": "Brüder Wright", "wrong": ["Brüder Montgolfier", "Brüder Lumière", "Brüder Lilienthal"]},
+    {"id": "erfindungen-technik-mc-006", "type": "mc", "difficulty": 1, "prompt": "Wie heißt das Heizsystem, das wie ein umgekehrter Kühlschrank Wärme aus Außenluft, Erdreich oder Grundwasser ins Haus holt?", "answer": "Wärmepumpe", "wrong": ["Pelletsheizung", "Fernwärme", "Infrarotheizung"]},
+
+    {"id": "erfindungen-technik-mc-007", "type": "mc", "difficulty": 2, "prompt": "Welcher schottische Ingenieur verbesserte ab den 1760er-Jahren die Dampfmaschine entscheidend und ist Namensgeber der Einheit der Leistung?", "answer": "James Watt", "wrong": ["Thomas Newcomen", "George Stephenson", "James Prescott Joule"]},
+    {"id": "erfindungen-technik-mc-008", "type": "mc", "difficulty": 2, "prompt": "Welches Küchengerät geht auf den Radartechniker Percy Spencer zurück, dem 1945 ein Schokoriegel in der Hosentasche geschmolzen sein soll?", "answer": "Mikrowellenherd", "wrong": ["Toaster", "Induktionsherd", "Heißluftfritteuse"], "note": "Das erste Seriengerät „Radarange“ war fast mannshoch."},
+    {"id": "erfindungen-technik-mc-009", "type": "mc", "difficulty": 2, "prompt": "Welchen Verschluss erfand der Schweizer George de Mestral, nachdem stachelige Pflanzenfrüchte im Fell seines Hundes hängen geblieben waren?", "answer": "Klettverschluss", "wrong": ["Reißverschluss", "Druckknopf", "Gürtelschnalle"]},
+    {"id": "erfindungen-technik-mc-010", "type": "mc", "difficulty": 2, "prompt": "Welches Schreibgerät ließ sich der ungarische Journalist László Bíró 1938 patentieren?", "answer": "Kugelschreiber", "wrong": ["Füllfeder", "Filzstift", "Druckbleistift"], "note": "In Großbritannien heißt der Kuli bis heute oft einfach „Biro“."},
+    {"id": "erfindungen-technik-mc-011", "type": "mc", "difficulty": 2, "prompt": "Welche Stoffgruppe, früher Kältemittel in Kühlschränken und Treibgas in Spraydosen, wurde wegen der Zerstörung der Ozonschicht verboten?", "answer": "FCKW", "wrong": ["Ammoniak", "Propan", "Kohlendioxid"]},
+    {"id": "erfindungen-technik-mc-012", "type": "mc", "difficulty": 2, "prompt": "Welche Nennspannung liefert eine normale Haushaltssteckdose in Österreich?", "answer": "230 Volt", "wrong": ["120 Volt", "400 Volt", "500 Volt"]},
+
+    {"id": "erfindungen-technik-mc-013", "type": "mc", "difficulty": 3, "prompt": "Welche Maschine entwickelte der aus Kufstein stammende Wiener Schneidermeister Josef Madersperger Anfang des 19. Jahrhunderts?", "answer": "Nähmaschine", "wrong": ["Strickmaschine", "Webstuhl", "Schreibmaschine"], "note": "Madersperger starb 1850 völlig verarmt in Wien."},
+    {"id": "erfindungen-technik-mc-014", "type": "mc", "difficulty": 3, "prompt": "Nach welchem österreichischen Ingenieur ist die Wasserturbine mit verstellbaren Laufradschaufeln benannt, die in vielen Donaukraftwerken arbeitet?", "answer": "Viktor Kaplan", "wrong": ["Lester Pelton", "James B. Francis", "Benoît Fourneyron"]},
+    {"id": "erfindungen-technik-mc-015", "type": "mc", "difficulty": 3, "prompt": "Welches Souvenir entwickelte der Wiener Instrumentenmacher Erwin Perzy um 1900 – eigentlich auf der Suche nach einer helleren Operationslampe?", "answer": "Schneekugel", "wrong": ["Spieluhr", "Kaleidoskop", "Christbaumkugel"], "note": "Die Familie Perzy stellt sie bis heute in Wien-Hernals her."},
+    {"id": "erfindungen-technik-mc-016", "type": "mc", "difficulty": 3, "prompt": "Welches Haushaltsgerät ließ sich die Amerikanerin Josephine Cochrane 1886 patentieren?", "answer": "Geschirrspülmaschine", "wrong": ["Waschmaschine", "Wäschetrockner", "Staubsauger"], "note": "Sie soll sich über von Dienstboten zerschlagenes Porzellan geärgert haben."},
+    {"id": "erfindungen-technik-mc-017", "type": "mc", "difficulty": 3, "prompt": "Welches Gerät einer Photovoltaikanlage wandelt den Gleichstrom der Solarmodule in netztauglichen Wechselstrom um?", "answer": "Wechselrichter", "wrong": ["Transformator", "Gleichrichter", "Laderegler"], "note": "Ein Gleichrichter macht genau das Gegenteil."},
+    {"id": "erfindungen-technik-mc-018", "type": "mc", "difficulty": 3, "prompt": "Welchen Kunststoff entdeckte der Chemiker Roy Plunkett 1938 bei DuPont durch Zufall – heute als Antihaft-Beschichtung von Pfannen bekannt?", "answer": "Teflon (PTFE)", "wrong": ["Nylon", "Kevlar", "Neopren"]},
+
+    {"id": "erfindungen-technik-mc-019", "type": "mc", "difficulty": 4, "prompt": "Welcher deutsche Ingenieur und Unternehmer stellte 1866 das dynamoelektrische Prinzip vor, das leistungsstarke Stromgeneratoren möglich machte?", "answer": "Werner von Siemens", "wrong": ["Robert Bosch", "Emil Rathenau", "Georg Simon Ohm"]},
+    {"id": "erfindungen-technik-mc-020", "type": "mc", "difficulty": 4, "prompt": "Welches Haushaltsgerät ließ sich der Brite Hubert Cecil Booth 1901 patentieren – das erste Modell wurde von Pferden durch die Straßen gezogen?", "answer": "Staubsauger", "wrong": ["Waschmaschine", "Wäschemangel", "Bohnermaschine"]},
+    {"id": "erfindungen-technik-mc-021", "type": "mc", "difficulty": 4, "prompt": "Wie heißt der 1907 erfundene erste vollsynthetische Kunststoff, aus dem jahrzehntelang Telefone, Radiogehäuse und Lichtschalter gefertigt wurden?", "answer": "Bakelit", "wrong": ["Zelluloid", "Polystyrol", "Plexiglas"]},
+    {"id": "erfindungen-technik-mc-022", "type": "mc", "difficulty": 4, "prompt": "Was demonstrierte Elisha Otis 1854 in New York, als er auf einer hochgezogenen Plattform das Tragseil durchschneiden ließ?", "answer": "Eine Absturzbremse für Aufzüge", "wrong": ["Einen Fallschirm", "Eine Rolltreppe", "Eine Seilbahnbremse"]},
+    {"id": "erfindungen-technik-mc-023", "type": "mc", "difficulty": 4, "prompt": "Welche Technik führte der Schotte John Logie Baird im Jänner 1926 in London erstmals öffentlich vor?", "answer": "Fernsehen", "wrong": ["Tonfilm", "Radar", "Farbfotografie"]},
+    {"id": "erfindungen-technik-mc-024", "type": "mc", "difficulty": 4, "prompt": "Welches Zeitmessgerät baute der Niederländer Christiaan Huygens 1656 und machte die Zeitmessung damit um ein Vielfaches genauer?", "answer": "Pendeluhr", "wrong": ["Sanduhr", "Sonnenuhr", "Stoppuhr"]},
+
+    {"id": "erfindungen-technik-mc-025", "type": "mc", "difficulty": 5, "prompt": "Welcher Franzose erfand 1859 den Bleiakku, wie er bis heute als Starterbatterie in Autos steckt?", "answer": "Gaston Planté", "wrong": ["Georges Leclanché", "Alessandro Volta", "André-Marie Ampère"]},
+    {"id": "erfindungen-technik-mc-026", "type": "mc", "difficulty": 5, "prompt": "Welches Bauteil, heute in praktisch jedem Elektrogerät, entwickelte der Wiener Ingenieur Paul Eisler in den 1930er-Jahren im Londoner Exil?", "answer": "Leiterplatte", "wrong": ["Transistor", "Mikrochip", "Kondensator"]},
+    {"id": "erfindungen-technik-mc-027", "type": "mc", "difficulty": 5, "prompt": "Wofür stehen die Buchstaben im LD-Verfahren, dem in Österreich entwickelten Sauerstoff-Blasverfahren der Stahlerzeugung?", "answer": "Linz-Donawitz", "wrong": ["Leoben-Donawitz", "Linz-Duisburg", "Liezen-Donawitz"], "note": "Seit 1952 industriell im Einsatz, heute weltweit das wichtigste Verfahren zur Rohstahlerzeugung."},
+    {"id": "erfindungen-technik-mc-028", "type": "mc", "difficulty": 5, "prompt": "Welcher deutsche Ingenieur entwickelte in den 1870er-Jahren eine Ammoniak-Kältemaschine und gilt als Vater der modernen Kältetechnik?", "answer": "Carl von Linde", "wrong": ["Rudolf Diesel", "Nikolaus Otto", "Werner von Siemens"], "note": "Rudolf Diesel war in München sein Student."},
+    {"id": "erfindungen-technik-mc-029", "type": "mc", "difficulty": 5, "prompt": "Welchen Bodenbelag aus oxidiertem Leinöl, Korkmehl und Jutegewebe erfand der Engländer Frederick Walton in den 1860er-Jahren?", "answer": "Linoleum", "wrong": ["Laminat", "Teppichboden", "Vinylboden"]},
+    {"id": "erfindungen-technik-mc-030", "type": "mc", "difficulty": 5, "prompt": "Welcher Chemiker entdeckte 1856 als 18-Jähriger bei Versuchen, Chinin künstlich herzustellen, den ersten synthetischen Anilinfarbstoff Mauvein?", "answer": "William Henry Perkin", "wrong": ["Adolf von Baeyer", "Justus von Liebig", "Friedrich Wöhler"], "note": "Mauve wurde daraufhin zur Modefarbe der 1860er-Jahre."},
+
+    {"id": "erfindungen-technik-estimate-001", "type": "estimate", "difficulty": 3, "prompt": "In welchem Jahr stiegen in Paris erstmals Menschen mit einem Heißluftballon der Brüder Montgolfier frei in die Luft auf?", "answer": 1783, "unit": ""},
+    {"id": "erfindungen-technik-estimate-002", "type": "estimate", "difficulty": 4, "prompt": "Wie viele US-Patente wurden Thomas Edison im Laufe seines Lebens erteilt?", "answer": 1093, "unit": ""},
+    {"id": "erfindungen-technik-estimate-003", "type": "estimate", "difficulty": 4, "prompt": "In welchem Jahr ließ sich der Schotte Alexander Bain ein Verfahren zur elektrischen Bildübertragung patentieren, das als Urahn des Faxgeräts gilt?", "answer": 1843, "unit": ""},
+    {"id": "erfindungen-technik-estimate-004", "type": "estimate", "difficulty": 3, "prompt": "In welchem Jahr begann in der EU das schrittweise Verkaufsverbot für klassische Glühbirnen – zuerst für die 100-Watt-Birne?", "answer": 2009, "unit": ""},
+
+    {"id": "erfindungen-technik-order-001", "type": "order", "difficulty": 2, "prompt": "Sortiere diese Meilensteine der Technik nach ihrem Jahr, beginnend mit dem ältesten.", "items": ["Drais’ Laufmaschine", "Bells Telefon-Patent", "Erster Motorflug der Brüder Wright", "Sony Walkman"]},
+    {"id": "erfindungen-technik-order-002", "type": "order", "difficulty": 3, "prompt": "Sortiere diese Küchen-Erfindungen nach ihrem Entstehungsjahr, beginnend mit der ältesten.", "items": ["Konservendose", "Kaffeefilter aus Papier", "Getränkekarton von Tetra Pak", "Nespresso-Kaffeekapsel"]},
+
+    {"id": "erfindungen-technik-smart10-001", "type": "smart10", "difficulty": 3, "prompt": "Wurde diese Erfindung im 20. Jahrhundert (1901–2000) gemacht?", "answerKind": "bool", "items": [
+      {"label": "Mikrowellenherd", "answer": true},
+      {"label": "Dieselmotor", "answer": false},
+      {"label": "Klettverschluss", "answer": true},
+      {"label": "Telefon", "answer": false},
+      {"label": "Teflon-Beschichtung", "answer": true},
+      {"label": "Dynamit", "answer": false},
+      {"label": "Laser", "answer": true},
+      {"label": "Erste Röntgenaufnahme", "answer": false},
+      {"label": "Transistor", "answer": true},
+      {"label": "Kohlefaden-Glühlampe", "answer": false}
+    ]},
+    {"id": "erfindungen-technik-smart10-002", "type": "smart10", "difficulty": 4, "prompt": "Aus welchem Land stammt dieser Erfinder bzw. diese Erfinderin?", "answerKind": "choice", "choices": ["Deutschland", "Österreich", "Großbritannien", "USA"], "items": [
+      {"label": "Melitta Bentz (Kaffeefilter)", "answer": "Deutschland"},
+      {"label": "Artur Fischer (Spreizdübel)", "answer": "Deutschland"},
+      {"label": "Viktor Kaplan (Turbine)", "answer": "Österreich"},
+      {"label": "Carl Auer von Welsbach (Gasglühstrumpf)", "answer": "Österreich"},
+      {"label": "Erwin Perzy (Schneekugel)", "answer": "Österreich"},
+      {"label": "Percy Shaw (Katzenaugen-Reflektoren)", "answer": "Großbritannien"},
+      {"label": "John Logie Baird (Fernsehen)", "answer": "Großbritannien"},
+      {"label": "Josephine Cochrane (Geschirrspüler)", "answer": "USA"},
+      {"label": "Elisha Otis (Aufzugsbremse)", "answer": "USA"},
+      {"label": "Earl Dickson (Heftpflaster „Band-Aid“)", "answer": "USA"}
+    ]},
+
+    {"id": "erfindungen-technik-q1-001", "type": "q1", "difficulty": 2, "answer": "Dampfmaschine", "hints": ["Thomas Newcomen baute 1712 eine frühe Version zum Abpumpen von Grubenwasser.", "James Watt steigerte ihren Wirkungsgrad mit einem getrennten Kondensator.", "Sie trieb Lokomotiven und Fabriken der Industriellen Revolution an.", "Rudolf Diesel ließ sie sich 1893 patentieren."], "falseHint": 3, "wrong": ["Verbrennungsmotor", "Wasserrad", "Elektromotor"]},
+    {"id": "erfindungen-technik-q1-002", "type": "q1", "difficulty": 2, "answer": "Nikola Tesla", "hints": ["Er erhielt 1909 den Nobelpreis für Physik.", "Er studierte einige Jahre am Polytechnikum in Graz.", "Die SI-Einheit der magnetischen Flussdichte trägt seinen Namen.", "Ein bekannter Elektroauto-Hersteller ist nach ihm benannt."], "falseHint": 0, "wrong": ["Thomas Alva Edison", "Guglielmo Marconi", "George Westinghouse"]},
+    {"id": "erfindungen-technik-q1-003", "type": "q1", "difficulty": 3, "answer": "Reißverschluss", "hints": ["Der Schwede Gideon Sundback entwickelte 1913 die heute übliche Bauform.", "Ein Schweizer Ingenieur erfand ihn nach einem Spaziergang mit seinem Hund.", "Der Marktführer YKK stammt aus Japan.", "In Österreich sagt man oft einfach „Zipp“ dazu."], "falseHint": 1, "wrong": ["Klettverschluss", "Druckknopf", "Sicherheitsnadel"]}
+  ]
+}

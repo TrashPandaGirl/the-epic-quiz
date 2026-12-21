@@ -1,0 +1,113 @@
+import { useState } from 'react';
+import type { PlayerView } from '../../../shared/types.ts';
+import { ceremonyStep, placeGroups } from '../../../shared/ceremony.ts';
+import { serverNow, storage, useConn, useTicker } from '../socket.ts';
+import { Avatar, type PhoneLook, fmt, usePhoneLook, useRoundAccent } from '../ui/bits.tsx';
+import { Control, buzzerState, controlKey } from './controls.tsx';
+
+const EMOJIS = [
+  '🦝', '🦊', '🐼', '🐸', '🦄', '🐙', '🦁', '🐧', '🐝', '🦖', '🐨', '🐯',
+  '🦉', '🐻', '🐷', '🐵', '🐮', '🐔', '🐺', '🦥', '🦦', '🦔', '🐢', '🦈',
+  '🦩', '🐌', '🐊', '🦋', '🍕', '🥨', '🍩', '🥑', '🌶️', '🍉', '🍺', '☕',
+  '🌵', '🍀', '🌈', '🔥', '⚡', '🚀', '👾', '🤖', '👻', '🎸', '🎩', '👑',
+  '💎', '🧠', '🪩', '🎲', '⚽', '🏔️',
+];
+const TOKEN = 'eq-token';
+
+function Join({ room, error, onJoin }: { room: string; error: string; onJoin: (name: string, emoji: string, room: string) => void }) {
+  const [name, setName] = useState(storage.get('eq-name') ?? '');
+  const [emoji, setEmoji] = useState(storage.get('eq-emoji') ?? EMOJIS[Math.floor(Math.random() * EMOJIS.length)]);
+  const [code, setCode] = useState(room);
+  const ok = name.trim().length > 0 && code.trim().length === 4;
+  return (
+    <main className="phone">
+      <h1 className="phone-show" style={{ '--len': 10 } as React.CSSProperties}>Mitspielen</h1>
+      <label className="phone-label" htmlFor="name">Dein Name</label>
+      <input id="name" className="field" maxLength={16} autoComplete="nickname" value={name} onChange={(e) => setName(e.target.value)} placeholder="z. B. Toni" />
+      <div className="phone-label">Dein Zeichen</div>
+      <div className="emoji-grid">
+        {EMOJIS.map((e) => <button key={e} className={e === emoji ? 'sel' : ''} onClick={() => setEmoji(e)} aria-label={`Zeichen ${e}`}>{e}</button>)}
+      </div>
+      {!room && (
+        <>
+          <label className="phone-label" htmlFor="room">Raumcode (steht am Fernseher)</label>
+          <input id="room" className="field" maxLength={4} autoCapitalize="characters" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="ABCD" />
+        </>
+      )}
+      {error && <div className="bad">{error}</div>}
+      <div className="lockbar"><button className="btn main block" disabled={!ok} onClick={() => { storage.set('eq-name', name); storage.set('eq-emoji', emoji); onJoin(name.trim(), emoji, code.trim()); }}>Los geht’s</button></div>
+    </main>
+  );
+}
+
+/** Nothing to do here: your own color and sign fill the phone, the same as your tile on the TV. */
+function Waiting({ emoji, over, title, children }: { emoji: string; over?: string; title: string; children?: React.ReactNode }) {
+  return <div className="phone-wait"><div><span className="sign">{emoji}</span>{over && <p>{over}</p>}<h1 className={title.length > 36 ? 'long' : ''}>{title.replaceAll(' · ', '\u00a0· ')}</h1>{children && <p>{children}</p>}</div></div>;
+}
+
+function phoneLook(v: PlayerView | null): PhoneLook {
+  if (!v?.me || v.phase === 'intro') return '';
+  const c = v.phase === 'round' ? v.control : null;
+  if (!c || c.ui === 'wait' || (c.ui === 'smart10' && !c.myTurn)) return 'own';
+  if (c.ui !== 'buzzer') return '';
+  return ({ ready: 'go', waiting: '', won: 'own', locked: 'off', out: 'off' } as const)[buzzerState(c)];
+}
+
+export function Play() {
+  const roomFromUrl = new URLSearchParams(location.search).get('room')?.toUpperCase() ?? '';
+  const [needJoin, setNeedJoin] = useState(false);
+  const [error, setError] = useState('');
+  const conn = useConn<PlayerView>(() => ({ role: 'player', token: storage.get(TOKEN) }), {
+    joined: (m: { token: string }) => { storage.set(TOKEN, m.token); setNeedJoin(false); setError(''); },
+    'need-join': () => { storage.set(TOKEN, null); setNeedJoin(true); },
+    'join-error': (m: { message: string }) => setError(m.message),
+  });
+  const v = conn.view;
+  useRoundAccent(v?.round?.kind);
+  // The TV uncovers the places one by one; this phone keeps its own place to itself until then.
+  const groups = placeGroups(v?.players ?? []);
+  const { shown } = ceremonyStep(serverNow() - (v?.endedAt ?? 0), groups.length);
+  useTicker(v?.phase === 'end' && shown < groups.length, 200);
+
+  const c = v?.phase === 'round' ? v.control : null;
+  useTicker(c?.ui === 'buzzer' && !!c.lockedUntil && serverNow() < c.lockedUntil, 100);
+  usePhoneLook(needJoin ? '' : phoneLook(v), v?.me?.color, v?.round?.kind);
+
+  if (needJoin) return <Join room={roomFromUrl} error={error} onJoin={(name, emoji, room) => conn.socket.emit('join', { name, emoji, room })} />;
+  if (!v || !v.me) return <main className="phone"><div className="phone-wait">{conn.connected ? 'Einen Moment …' : 'Verbinde mit dem Spiel … (gleiches WLAN?)'}</div></main>;
+
+  const me = v.me;
+  const ranked = [...v.players].sort((a, b) => b.score - a.score);
+  const place = ranked.findIndex((p) => p.score === me.score) + 1;
+  const placeSecret = v.secretScores || (v.phase === 'end' && groups.findIndex((g) => g.place === place) >= shown);
+
+  let body: React.ReactNode;
+  if (v.phase === 'lobby') body = <Waiting emoji={me.emoji} title="Du bist drin!">Schau auf den Fernseher.</Waiting>;
+  else if (v.phase === 'intro' && v.round) {
+    body = (
+      <>
+        <div className="phone-label">Runde {v.roundIndex + 1}/{v.roundCount}{v.round.multiplier !== 1 && <> · <span className="pts">×{String(v.round.multiplier).replace('.', ',')} Punkte</span></>}</div>
+        <h1 className="phone-show" style={{ '--len': Math.max(...v.round.title.split(' ').map((w) => w.length)) } as React.CSSProperties}>{v.round.title}</h1>
+        <ul className="phone-rules">{v.round.rules.map((r) => <li key={r}>{r}</li>)}</ul>
+      </>
+    );
+  } else if (c?.ui === 'wait') body = <Waiting emoji={me.emoji} over={c.title} title={c.text ?? 'Schau auf den Fernseher.'} />;
+  else if (c) body = <Control key={controlKey(c)} c={c} act={conn.act} deadline={v.paused ? null : v.deadline} />;
+  else if (v.phase === 'end' && placeSecret) body = <Waiting emoji={me.emoji} title="Siegerehrung!">Schau auf den Fernseher.</Waiting>;
+  else if (v.phase === 'end') body = <Waiting emoji={me.emoji} title={place === 1 ? 'Du hast gewonnen!' : `Platz ${place}`}>{place > 1 && `von ${v.players.length} · `}{fmt(me.score)} Punkte</Waiting>;
+  else body = <Waiting emoji={me.emoji} title={`Platz ${place}`}>von {v.players.length} · {fmt(me.score)} Punkte</Waiting>;
+
+  return (
+    <main className="phone">
+      <header className="phone-head">
+        <Avatar p={me} size={1.2} />
+        <span className="name">{me.name}</span>
+        {!placeSecret && v.phase !== 'lobby' && <span>Platz {place}</span>}
+        <span className="pts num">{fmt(me.score)}</span>
+      </header>
+      <section className="phone-body">{body}</section>
+      {v.paused && <div className="overlay">Kurze Pause</div>}
+      {!conn.connected && <div className="overlay">Verbindung weg, ich verbinde neu …</div>}
+    </main>
+  );
+}

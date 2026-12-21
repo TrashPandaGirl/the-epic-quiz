@@ -1,0 +1,78 @@
+{
+  "category": "Sport",
+  "slug": "sport",
+  "emoji": "🏃",
+  "questions": [
+    {"id": "sport-mc-001", "type": "mc", "difficulty": 1, "prompt": "Wie viele Spieler einer Mannschaft stehen beim Basketball gleichzeitig auf dem Feld?", "answer": "5", "wrong": ["6", "7", "4"]},
+    {"id": "sport-mc-002", "type": "mc", "difficulty": 1, "prompt": "Welcher deutsche Rennfahrer wurde von 2000 bis 2004 fünfmal in Folge Formel-1-Weltmeister?", "answer": "Michael Schumacher", "wrong": ["Sebastian Vettel", "Nico Rosberg", "Ralf Schumacher"]},
+    {"id": "sport-mc-003", "type": "mc", "difficulty": 1, "prompt": "Welcher Boxer biss 1997 im Kampf seinem Gegner Evander Holyfield ins Ohr?", "answer": "Mike Tyson", "wrong": ["Lennox Lewis", "George Foreman", "Riddick Bowe"]},
+    {"id": "sport-mc-004", "type": "mc", "difficulty": 1, "prompt": "Wie viele Pins stehen beim Bowling zu Beginn eines Durchgangs auf der Bahn?", "answer": "10", "wrong": ["9", "12", "8"], "note": "Beim klassischen Kegeln sind es dagegen 9 Kegel."},
+    {"id": "sport-mc-005", "type": "mc", "difficulty": 1, "prompt": "In welchem Land gilt Sumo-Ringen als Nationalsport?", "answer": "Japan", "wrong": ["China", "Südkorea", "Mongolei"], "note": "Viele der erfolgreichsten Sumo-Großmeister der letzten Jahrzehnte stammen allerdings aus der Mongolei."},
+    {"id": "sport-mc-006", "type": "mc", "difficulty": 1, "prompt": "Wie heißt das Endspiel der amerikanischen Football-Profiliga NFL?", "answer": "Super Bowl", "wrong": ["World Series", "Stanley Cup", "NBA Finals"]},
+
+    {"id": "sport-mc-007", "type": "mc", "difficulty": 2, "prompt": "Wie lang ist die Marathonstrecke genau?", "answer": "42,195 km", "wrong": ["40,000 km", "42,500 km", "41,195 km"]},
+    {"id": "sport-mc-008", "type": "mc", "difficulty": 2, "prompt": "In welchem steirischen Ort liegt der Red Bull Ring, auf dem der Formel-1-Grand-Prix von Österreich gefahren wird?", "answer": "Spielberg", "wrong": ["Zeltweg", "Knittelfeld", "Judenburg"], "note": "Früher hieß die Strecke an dieser Stelle Österreichring, später A1-Ring."},
+    {"id": "sport-mc-009", "type": "mc", "difficulty": 2, "prompt": "Welcher Österreicher gewann 2020 die US Open im Herreneinzel?", "answer": "Dominic Thiem", "wrong": ["Thomas Muster", "Jürgen Melzer", "Sebastian Ofner"], "note": "Thiem drehte das Finale gegen Alexander Zverev nach 0:2-Sätzen."},
+    {"id": "sport-mc-010", "type": "mc", "difficulty": 2, "prompt": "Wie viele Punkte kann man im Darts mit drei Pfeilen maximal erzielen?", "answer": "180", "wrong": ["150", "160", "200"], "note": "Dafür braucht es dreimal das Triple-20-Feld."},
+    {"id": "sport-mc-011", "type": "mc", "difficulty": 2, "prompt": "Mit welchem Team wurde Dirk Nowitzki 2011 NBA-Meister?", "answer": "Dallas Mavericks", "wrong": ["Miami Heat", "San Antonio Spurs", "Houston Rockets"], "note": "Im Finale besiegten die Mavericks ausgerechnet die favorisierten Miami Heat."},
+    {"id": "sport-mc-012", "type": "mc", "difficulty": 2, "prompt": "Welchem Radprofi wurden 2012 wegen Dopings alle sieben Tour-de-France-Siege aberkannt?", "answer": "Lance Armstrong", "wrong": ["Jan Ullrich", "Marco Pantani", "Alberto Contador"]},
+
+    {"id": "sport-mc-013", "type": "mc", "difficulty": 3, "prompt": "Wie nennt man im Golf ein Ergebnis von einem Schlag unter Par auf einem Loch?", "answer": "Birdie", "wrong": ["Eagle", "Bogey", "Albatros"]},
+    {"id": "sport-mc-014", "type": "mc", "difficulty": 3, "prompt": "Welche Farbe hat das Trikot des Gesamtführenden beim Giro d’Italia?", "answer": "Rosa", "wrong": ["Gelb", "Rot", "Grün"], "note": "Die Farbe stammt vom rosa Papier der Sportzeitung „La Gazzetta dello Sport“, die den Giro gründete."},
+    {"id": "sport-mc-015", "type": "mc", "difficulty": 3, "prompt": "Welcher Läufer blieb 2019 im Wiener Prater als erster Mensch auf der Marathondistanz unter zwei Stunden?", "answer": "Eliud Kipchoge", "wrong": ["Kenenisa Bekele", "Haile Gebrselassie", "Mo Farah"], "note": "Mit 1:59:40 Stunden – wegen Tempomachern und Verpflegung per Rad aber kein offizieller Rekord."},
+    {"id": "sport-mc-016", "type": "mc", "difficulty": 3, "prompt": "In welcher Stadt fand 1974 der legendäre Boxkampf „Rumble in the Jungle“ statt?", "answer": "Kinshasa", "wrong": ["Lagos", "Manila", "Nairobi"], "note": "Das Land hieß damals Zaire, heute Demokratische Republik Kongo."},
+    {"id": "sport-mc-017", "type": "mc", "difficulty": 3, "prompt": "Welcher für Österreich startende Rennfahrer wurde 1970 als bisher einziger nach seinem Tod Formel-1-Weltmeister?", "answer": "Jochen Rindt", "wrong": ["Niki Lauda", "Jo Siffert", "Gerhard Berger"], "note": "Rindt verunglückte im Training in Monza – sein Punktevorsprung reichte trotzdem zum Titel."},
+    {"id": "sport-mc-018", "type": "mc", "difficulty": 3, "prompt": "Wie oft gewann Rafael Nadal bis zu seinem Karriereende 2024 das Herreneinzel der French Open?", "answer": "14-mal", "wrong": ["10-mal", "12-mal", "16-mal"]},
+
+    {"id": "sport-mc-019", "type": "mc", "difficulty": 4, "prompt": "In welcher Höhe hängt ein Basketballkorb (Oberkante des Rings) über dem Boden?", "answer": "3,05 m", "wrong": ["2,85 m", "3,25 m", "2,95 m"], "note": "Das entspricht genau 10 Fuß – so hoch hing schon der erste Pfirsichkorb 1891."},
+    {"id": "sport-mc-020", "type": "mc", "difficulty": 4, "prompt": "Auf welcher Rennstrecke wurde 1950 das allererste Rennen der Formel-1-Weltmeisterschaft gefahren?", "answer": "Silverstone", "wrong": ["Monza", "Spa-Francorchamps", "Monaco"]},
+    {"id": "sport-mc-021", "type": "mc", "difficulty": 4, "prompt": "Gegen wen verlor Mike Tyson 1990 in Tokio völlig überraschend seine Weltmeistertitel?", "answer": "Buster Douglas", "wrong": ["Evander Holyfield", "Lennox Lewis", "Larry Holmes"], "note": "Die Wettquoten standen damals rund 42:1 gegen Douglas."},
+    {"id": "sport-mc-022", "type": "mc", "difficulty": 4, "prompt": "Welcher Radklassiker wird wegen seiner Kopfsteinpflaster-Passagen „Hölle des Nordens“ genannt?", "answer": "Paris–Roubaix", "wrong": ["Flandern-Rundfahrt", "Mailand–Sanremo", "Lüttich–Bastogne–Lüttich"]},
+    {"id": "sport-mc-023", "type": "mc", "difficulty": 4, "prompt": "Wie viele Schläger darf ein Golfer laut Regeln während einer Runde höchstens in seinem Bag haben?", "answer": "14", "wrong": ["12", "16", "18"]},
+    {"id": "sport-mc-024", "type": "mc", "difficulty": 4, "prompt": "Wer erfand 1891 in Springfield (USA) das Basketballspiel?", "answer": "James Naismith", "wrong": ["William G. Morgan", "Walter Camp", "Abner Doubleday"], "note": "William G. Morgan erfand nur vier Jahre später im selben Bundesstaat das Volleyball."},
+
+    {"id": "sport-mc-025", "type": "mc", "difficulty": 5, "prompt": "In welcher englischen Stadt hat das Formel-1-Team Red Bull Racing seinen Sitz?", "answer": "Milton Keynes", "wrong": ["Woking", "Brackley", "Enstone"]},
+    {"id": "sport-mc-026", "type": "mc", "difficulty": 5, "prompt": "Wie weit steht ein Dartspieler beim Wurf von der Scheibe entfernt (waagrecht gemessen)?", "answer": "2,37 m", "wrong": ["2,20 m", "2,44 m", "2,50 m"]},
+    {"id": "sport-mc-027", "type": "mc", "difficulty": 5, "prompt": "Wie hoch ist ein Tennisnetz genau in der Mitte?", "answer": "91,4 cm", "wrong": ["107 cm", "80 cm", "100 cm"], "note": "An den Pfosten ist es mit 1,07 m etwas höher."},
+    {"id": "sport-mc-028", "type": "mc", "difficulty": 5, "prompt": "Wie schwer ist die Kugel beim Kugelstoßen der Männer?", "answer": "7,26 kg", "wrong": ["5,00 kg", "6,25 kg", "8,50 kg"], "note": "Das sind genau 16 englische Pfund; bei den Frauen sind es 4 kg."},
+    {"id": "sport-mc-029", "type": "mc", "difficulty": 5, "prompt": "Welcher Spieler erzielte 1962 in einem einzigen NBA-Spiel 100 Punkte?", "answer": "Wilt Chamberlain", "wrong": ["Kareem Abdul-Jabbar", "Bill Russell", "Elgin Baylor"]},
+    {"id": "sport-mc-030", "type": "mc", "difficulty": 5, "prompt": "Wie nennt man im Golf ein Ergebnis von drei Schlägen unter Par auf einem Loch?", "answer": "Albatros", "wrong": ["Eagle", "Condor", "Birdie"], "note": "Ein Condor – vier unter Par – ist noch seltener und gelang erst einer Handvoll Spielern."},
+
+    {"id": "sport-estimate-001", "type": "estimate", "difficulty": 3, "prompt": "In welchem Jahr fand die erste Tour de France statt?", "answer": 1903, "unit": ""},
+    {"id": "sport-estimate-002", "type": "estimate", "difficulty": 4, "prompt": "Wie viele Zentimeter hoch sprang Javier Sotomayor 1993 bei seinem Hochsprung-Weltrekord?", "answer": 245, "unit": "cm"},
+    {"id": "sport-estimate-003", "type": "estimate", "difficulty": 3, "prompt": "Wie viele Grand-Slam-Titel im Einzel gewann Steffi Graf in ihrer Karriere?", "answer": 22, "unit": ""},
+    {"id": "sport-estimate-004", "type": "estimate", "difficulty": 3, "prompt": "Wie viele Punkte erzielte Kobe Bryant im Jänner 2006 in seinem besten NBA-Spiel gegen die Toronto Raptors?", "answer": 81, "unit": ""},
+
+    {"id": "sport-order-001", "type": "order", "difficulty": 2, "prompt": "Sortiere die vier Grand-Slam-Turniere nach ihrem Termin im Kalenderjahr, beginnend mit dem frühesten.", "items": ["Australian Open", "French Open", "Wimbledon", "US Open"]},
+    {"id": "sport-order-002", "type": "order", "difficulty": 3, "prompt": "Sortiere diese Spielfelder nach ihrer Länge, beginnend mit dem kürzesten.", "items": ["Badminton", "Volleyball", "Tennis", "Basketball"]},
+
+    {"id": "sport-smart10-001", "type": "smart10", "difficulty": 3, "prompt": "Gehört diese Disziplin zum Zehnkampf der Männer?", "answerKind": "bool", "items": [
+      {"label": "100 m", "answer": true},
+      {"label": "Hammerwurf", "answer": false},
+      {"label": "Stabhochsprung", "answer": true},
+      {"label": "Dreisprung", "answer": false},
+      {"label": "Diskuswurf", "answer": true},
+      {"label": "800 m", "answer": false},
+      {"label": "110 m Hürden", "answer": true},
+      {"label": "200 m", "answer": false},
+      {"label": "1500 m", "answer": true},
+      {"label": "Speerwurf", "answer": true}
+    ]},
+    {"id": "sport-smart10-002", "type": "smart10", "difficulty": 2, "prompt": "Aus welcher Sportart stammt dieser Begriff?", "answerKind": "choice", "choices": ["Tennis", "Golf", "Basketball", "Boxen"], "items": [
+      {"label": "Tiebreak", "answer": "Tennis"},
+      {"label": "Bogey", "answer": "Golf"},
+      {"label": "Alley-Oop", "answer": "Basketball"},
+      {"label": "Uppercut", "answer": "Boxen"},
+      {"label": "Lucky Loser", "answer": "Tennis"},
+      {"label": "Putt", "answer": "Golf"},
+      {"label": "Airball", "answer": "Basketball"},
+      {"label": "Clinch", "answer": "Boxen"},
+      {"label": "Caddie", "answer": "Golf"},
+      {"label": "Einstand", "answer": "Tennis"}
+    ]},
+
+    {"id": "sport-q1-001", "type": "q1", "difficulty": 2, "answer": "Niki Lauda", "hints": ["Er war später Aufsichtsratsvorsitzender des Mercedes-Formel-1-Teams.", "Er wurde insgesamt viermal Formel-1-Weltmeister.", "Er gründete eine eigene Fluglinie.", "Sein Markenzeichen war eine rote Kappe – eine Folge seines Feuerunfalls 1976."], "falseHint": 1, "wrong": ["Jochen Rindt", "Gerhard Berger", "Alain Prost"]},
+    {"id": "sport-q1-002", "type": "q1", "difficulty": 2, "answer": "Wimbledon", "hints": ["Erstmals ausgetragen wurde es 1877.", "Zu den Traditionen gehören Erdbeeren mit Sahne.", "Als einziges Grand-Slam-Turnier hat es bis heute kein Dach über dem Hauptplatz.", "Gespielt wird auf Rasen, die Kleidung muss fast komplett weiß sein."], "falseHint": 2, "wrong": ["US Open", "French Open", "Australian Open"]},
+    {"id": "sport-q1-003", "type": "q1", "difficulty": 2, "answer": "Muhammad Ali", "hints": ["Er beendete seine Profikarriere ohne eine einzige Niederlage.", "1967 verweigerte er den Wehrdienst und verlor deshalb seine Titel.", "Er nannte sich selbst „The Greatest“.", "Sein Geburtsname lautete Cassius Clay."], "falseHint": 0, "wrong": ["Joe Frazier", "George Foreman", "Mike Tyson"]}
+  ]
+}

@@ -1,0 +1,362 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { PlayerAction, PlayerControl } from '../../../shared/types.ts';
+import { serverNow, useTicker } from '../socket.ts';
+import { parseNumber } from '../../../shared/number.ts';
+import { Notes, Countdown, LETTERS, StakesRow, fmt, fmtExact } from '../ui/bits.tsx';
+
+type Act = (a: PlayerAction) => void;
+/** `deadline` is null while paused or when nothing is timed. */
+type Active = Exclude<PlayerControl, { ui: 'wait' }>; // waiting is drawn in Play.tsx
+type C<K extends Active['ui']> = { c: Extract<PlayerControl, { ui: K }>; act: Act; deadline: number | null };
+
+/** How long before the deadline a pick that was never locked in is sent, so it still arrives in time. */
+const AUTO_LOCK_MS = 400;
+
+/** Forgot to confirm? What is picked when time runs out counts. `lock` is null while nothing (valid) is picked. */
+function useAutoLock(deadline: number | null, lock: (() => void) | null) {
+  const latest = useRef(lock);
+  latest.current = lock;
+  useEffect(() => {
+    if (deadline === null) return;
+    const t = setTimeout(() => latest.current?.(), Math.max(0, deadline - serverNow() - AUTO_LOCK_MS));
+    return () => clearTimeout(t);
+  }, [deadline]);
+}
+
+/**
+ * The one place where every round confirms: always at the bottom of the phone, always the same three states –
+ * nothing picked (`hint`), picked but not sent (big white button), sent (`done`, with a tick).
+ */
+function LockBar({ deadline, hint, label, sub, onLock, done }: {
+  deadline: number | null; hint: string; label?: string | null; sub?: string; onLock?: () => void; done?: string | null;
+}) {
+  return (
+    <div className="lockbar">
+      {deadline !== null && <Countdown deadline={deadline} />}
+      {done ? <div className="lock done" role="status"><b>✓ {done}</b>{sub && <small>{sub}</small>}</div>
+        : label ? <button className="lock ready" onClick={onLock}><b>{label}</b><small>{sub ?? 'Noch nicht eingeloggt – hier tippen'}</small></button>
+          : <div className="lock">{hint}</div>}
+    </div>
+  );
+}
+
+function Head({ title, prompt }: { title: string; prompt?: string }) {
+  return (
+    <>
+      <div className="phone-title">{title}</div>
+      {prompt && <div className="phone-prompt">{prompt}</div>}
+    </>
+  );
+}
+
+function Choice({ c, act, deadline }: C<'choice'>) {
+  const [sel, setSel] = useState<number | null>(null);
+  const category = c.act === 'category';
+  const submit = (i: number) => act(category ? { type: 'category', index: i } : { type: 'choose', index: i });
+  const sent = c.selected ?? null;
+  const shown = sent ?? sel;
+  const pending = !c.live && !c.locked && sel !== null;
+  useAutoLock(deadline, pending ? () => submit(sel) : null);
+  return (
+    <>
+      <Head title={c.title} prompt={c.prompt} />
+      <div className="options">
+        {c.options.map((o, i) => (
+          <button key={i} className={`btn ${shown === i ? 'selected' : ''} ${sent === i ? 'sent' : ''}`} aria-pressed={shown === i} disabled={c.locked || o.disabled}
+            onClick={() => (c.live ? submit(i) : setSel(i))}>
+            {o.label}
+          </button>
+        ))}
+      </div>
+      {c.hint && <div className="muted">{c.hint}</div>}
+      {c.live
+        ? <LockBar deadline={deadline} hint={c.locked ? 'Kein Tipp abgegeben' : 'Antwort antippen – zählt sofort'}
+            done={sent === null ? null : `Dein Tipp: ${LETTERS[sent]}`} sub={c.locked ? 'Gleich kommt die Auflösung' : 'Gespeichert, du kannst noch wechseln'} />
+        : <LockBar deadline={deadline} hint={category ? 'Kategorie antippen' : 'Antwort antippen'}
+            done={sent === null ? null : `Eingeloggt: ${LETTERS[sent]}`}
+            label={pending ? (category ? `${c.options[sel].label} nehmen` : `${LETTERS[sel]} einloggen`) : null}
+            sub={sent !== null ? undefined : category ? 'Hier tippen zum Bestätigen' : undefined} onLock={() => pending && submit(sel)} />}
+    </>
+  );
+}
+
+function NumberInput({ c, act, deadline }: C<'number'>) {
+  const [val, setVal] = useState('');
+  const parsed = parseNumber(val);
+  const unit = c.unit ? ` ${c.unit}` : '';
+  const send = () => parsed !== null && act({ type: 'number', value: parsed });
+  // Only a first guess is sent automatically: half-typed corrections must not replace a finished one.
+  useAutoLock(deadline, c.submitted === null ? send : null);
+  const changed = parsed !== null && parsed !== c.submitted;
+  return (
+    <>
+      <Head title={c.title} prompt={c.prompt} />
+      <div className="with-unit">
+        <input className="field num" inputMode="decimal" aria-label={`Deine Schätzung${c.unit ? ` in ${c.unit}` : ''}`} value={val} onChange={(e) => setVal(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && send()} />
+        {c.unit && <span className="unit">{c.unit}</span>}
+      </div>
+      {val.trim() && parsed === null && <div className="bad">Das ist keine Zahl.</div>}
+      <LockBar deadline={deadline} hint="Zahl eintippen"
+        done={c.submitted !== null && !changed ? `Abgegeben: ${fmtExact(c.submitted)}${unit}` : null}
+        label={changed ? `${fmtExact(parsed)}${unit} abgeben` : null}
+        sub={c.submitted === null ? 'Noch nicht abgegeben – hier tippen' : changed ? `Bisher abgegeben: ${fmtExact(c.submitted)}${unit}` : 'Bis zur Auflösung änderbar'} onLock={send} />
+    </>
+  );
+}
+
+function TextInput({ c, act, deadline }: C<'text'>) {
+  const [val, setVal] = useState(c.submitted ?? '');
+  const text = val.trim();
+  const send = () => { if (text) act({ type: 'text', value: text }); };
+  useAutoLock(deadline, c.submitted === null ? send : null);
+  const changed = text !== '' && text !== c.submitted;
+  return (
+    <>
+      <Head title={c.title} prompt={c.prompt} />
+      <input className="field" placeholder="Deine Antwort" aria-label="Deine Antwort" value={val} maxLength={120} onChange={(e) => setVal(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && send()} />
+      <LockBar deadline={deadline} hint="Antwort eintippen"
+        done={c.submitted !== null && !changed ? `Abgegeben: „${c.submitted}“` : null}
+        label={changed ? 'Antwort abgeben' : null}
+        sub={c.submitted === null ? 'Noch nicht abgegeben – hier tippen' : changed ? `Bisher abgegeben: „${c.submitted}“` : 'Änderbar bis zum Ende'} onLock={send} />
+    </>
+  );
+}
+
+function Wager({ c, act, deadline }: C<'wager'>) {
+  const half = Math.max(c.min, Math.round(c.max / 2));
+  const step = Math.max(1, Math.round((c.max - c.min) / 100));
+  const [val, setVal] = useState(half);
+  const [touched, setTouched] = useState(false);
+  const set = (n: number) => { setVal(n); setTouched(true); };
+  const send = () => act({ type: 'wager', value: val });
+  useAutoLock(deadline, touched && c.submitted === null ? send : null); // never bet points nobody chose
+  if (c.submitted !== null) return <><Head title={c.title} /><div className="phone-wait">Gleich kommt die Frage.</div><LockBar deadline={deadline} hint="" done={`Einsatz: ${fmt(c.submitted)}`} /></>;
+  return (
+    <>
+      <Head title={c.title} prompt={c.text} />
+      <div className="wager-sum pts num">{fmt(val)}</div>
+      <input type="range" min={c.min} max={c.max} step={step} value={val} onChange={(e) => { const n = Number(e.target.value); set(n + step > c.max ? c.max : n); /* the last step is all-in */ }} aria-label="Einsatz" />
+      <div className="row">
+        <button className="btn small" onClick={() => set(c.min)}>{c.min > 0 ? 'Minimum' : '0'}</button>
+        <button className="btn small" onClick={() => set(half)}>Hälfte</button>
+        <button className="btn small" onClick={() => set(c.max)}>Alles</button>
+      </div>
+      <LockBar deadline={deadline} hint="" label={`${fmt(val)} setzen`} sub="Noch nicht gesetzt – hier tippen" onLock={send} />
+    </>
+  );
+}
+
+/** A false start locks the buzzer for a moment, even if it has opened meanwhile. */
+export function buzzerState(c: Extract<PlayerControl, { ui: 'buzzer' }>) {
+  return c.state === 'ready' && c.lockedUntil && serverNow() < c.lockedUntil ? 'locked' : c.state;
+}
+
+function Buzzer({ c, act }: C<'buzzer'>) {
+  const locked = !!c.lockedUntil && serverNow() < c.lockedUntil;
+  useTicker(locked, 100);
+  const state = buzzerState(c);
+  const label = state === 'ready' ? 'BUZZ!' : state === 'waiting' ? (c.text ?? 'Warte …') : state === 'won' ? c.text ?? 'Du bist dran!' : (locked && c.state === 'ready' ? 'Fehlstart …' : c.text ?? '—');
+  // Reaction is measured here from the moment this phone shows green, so Wi-Fi delay doesn't count.
+  const greenAt = useRef<number | null>(null);
+  useLayoutEffect(() => { greenAt.current = c.state === 'ready' ? performance.now() : null; }, [c.state]);
+  const press = () => {
+    if (c.state === 'ready' || c.state === 'waiting') { act({ type: 'buzz', reaction: greenAt.current === null ? null : performance.now() - greenAt.current }); navigator.vibrate?.(60); }
+  };
+  return (
+    <>
+      <Head title={c.title} />
+      <button className={`buzzer ${state}`} onPointerDown={press} disabled={c.state === 'out' || c.state === 'locked' || c.state === 'won'}>{label}</button>
+    </>
+  );
+}
+
+function Order({ c, act, deadline }: C<'order'>) {
+  const [picked, setPicked] = useState<number[]>([]);
+  const complete = picked.length === 4;
+  const send = () => act({ type: 'order', order: picked });
+  useAutoLock(deadline, complete && !c.submitted ? send : null);
+  if (c.submitted) return <><Head title={c.title} /><div className="phone-wait">Die Auflösung kommt am Fernseher.</div><LockBar deadline={deadline} hint="" done="Reihenfolge abgegeben" /></>;
+  const toggle = (i: number) => setPicked((p) => (p.includes(i) ? p.filter((x) => x !== i) : [...p, i]));
+  return (
+    <>
+      <Head title={c.title} prompt={c.prompt} />
+      <div className="muted">Tippe in der richtigen Reihenfolge:</div>
+      <div className="order-list">
+        {c.items.map((t, i) => {
+          const pos = picked.indexOf(i);
+          return (
+            <button key={i} className="order-item" onClick={() => toggle(i)}>
+              <span className={`pos ${pos < 0 ? 'empty' : ''}`}>{pos < 0 ? LETTERS[i] : pos + 1}</span>{t}
+            </button>
+          );
+        })}
+      </div>
+      <button className="btn small" disabled={picked.length === 0} onClick={() => setPicked([])}>Zurücksetzen</button>
+      <LockBar deadline={deadline} hint={`Noch ${4 - picked.length} antippen`} label={complete ? 'Reihenfolge abgeben' : null} sub="Noch nicht abgegeben – hier tippen" onLock={send} />
+    </>
+  );
+}
+
+function MiniBoard({ c, act, deadline }: C<'board'>) {
+  const [sel, setSel] = useState<{ col: number; row: number } | null>(null);
+  const send = () => { if (sel) act({ type: 'cell', ...sel }); };
+  useAutoLock(deadline, sel ? send : null);
+  const cols = c.categories.length;
+  return (
+    <>
+      <Head title={c.title} />
+      <div className="mini-board" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}>
+        {c.categories.map((k) => <div key={k} className="h">{k}</div>)}
+        {c.cells[0]?.map((_, row) => c.cells.map((col, ci) => {
+          const on = sel?.col === ci && sel.row === row;
+          return (
+            <button key={`${ci}-${row}`} disabled={col[row].used} aria-pressed={on} aria-label={`${c.categories[ci]} ${fmt(col[row].value)}`} onClick={() => setSel({ col: ci, row })} className={`num ${on ? 'selected' : ''}`}>
+              {col[row].used ? '' : fmt(col[row].value)}
+            </button>
+          );
+        }))}
+      </div>
+      <LockBar deadline={deadline} hint="Feld antippen" label={sel && `${c.categories[sel.col]} · ${fmt(c.cells[sel.col][sel.row].value)}`} sub="Hier tippen, um das Feld zu nehmen" onLock={send} />
+    </>
+  );
+}
+
+function HotSeat({ c, act, deadline }: C<'hotseat'>) {
+  const [picked, setSel] = useState<number | null>(null);
+  const [phone, setPhone] = useState(false);
+  const [quit, setQuit] = useState(false);
+  const busy = !!c.busy || c.locked !== null;
+  const sel = picked !== null && !c.options[picked].disabled ? picked : null; // 50:50 may have removed the pick
+  return (
+    <>
+      <Head title={c.title} prompt={c.prompt} />
+      <div className="options">
+        {c.options.map((o, i) => (
+          <button key={i} className={`btn ${(c.locked ?? sel) === i ? 'selected' : ''} ${c.locked === i ? 'sent' : ''} ${o.note ? 'noted' : ''}`} aria-pressed={(c.locked ?? sel) === i} disabled={busy || o.disabled} onClick={() => { setSel(i); setQuit(false); }}>
+            <span>{o.label}</span>{o.note && <Notes note={o.note} />}
+          </button>
+        ))}
+      </div>
+      {!busy && (
+        <>
+          <div className="row">
+            <button className="btn small" disabled={!c.jokers.fifty} onClick={() => act({ type: 'joker', joker: 'fifty' })}>50:50</button>
+            <button className="btn small" disabled={!c.jokers.audience} onClick={() => act({ type: 'joker', joker: 'audience' })}>👥 Publikum</button>
+            <button className="btn small" disabled={!c.jokers.phone} aria-expanded={phone} onClick={() => setPhone(!phone)}>📞 Telefon</button>
+          </div>
+          {phone && c.jokers.phone && (
+            <div className="options">
+              {c.friends.map((f) => <button key={f.id} className="btn" onClick={() => { setPhone(false); act({ type: 'joker', joker: 'phone', friend: f.id }); }}>📞 {f.name} anrufen</button>)}
+            </div>
+          )}
+          <StakesRow stakes={c.stakes} quitting={quit} onQuit={() => { setQuit(!quit); setSel(null); }} />
+        </>
+      )}
+      {/* No auto-lock here: running out of time leaves with the bank, which beats an unconfirmed risk. */}
+      <LockBar deadline={deadline} hint={c.busy ?? (deadline !== null ? `Antwort antippen. Zeit um = Ausstieg mit ${fmt(c.stakes.quit)}` : 'Antwort antippen')}
+        done={c.locked !== null && !c.busy ? `Eingeloggt: ${LETTERS[c.locked]}` : null}
+        label={busy ? null : quit ? `Mit ${fmt(c.stakes.quit)} aussteigen` : sel !== null ? `${LETTERS[sel]} endgültig einloggen` : null}
+        sub={c.locked !== null ? 'Gleich kommt die Auflösung' : quit ? 'Hier tippen zum Bestätigen' : undefined}
+        onLock={() => { if (quit) act({ type: 'quit' }); else if (sel !== null) act({ type: 'lock', index: sel }); }} />
+    </>
+  );
+}
+
+function Smart10({ c, act, deadline }: C<'smart10'>) {
+  const [item, setItem] = useState<number | null>(null);
+  const [answer, setAnswer] = useState<boolean | string | null>(null);
+  const [num, setNum] = useState('');
+  const [pass, setPass] = useState(false);
+  const reset = () => { setItem(null); setAnswer(null); setNum(''); setPass(false); };
+  useEffect(() => { if (!c.myTurn) reset(); }, [c.myTurn]);
+  const choose = (i: number) => { reset(); setItem(i); };
+  const value = c.answerKind === 'number' ? parseNumber(num) : answer;
+  const ready = c.myTurn && item !== null && value !== null;
+  const said = typeof value === 'boolean' ? (value ? 'Ja' : 'Nein') : typeof value === 'number' ? fmtExact(value) : value;
+  const option = (v: boolean | string, label: string) => <button key={label} className={`btn ${answer === v ? 'selected' : ''}`} aria-pressed={answer === v} onClick={() => setAnswer(v)}>{label}</button>;
+  const send = () => {
+    if (pass) act({ type: 'pass' });
+    else if (ready) act({ type: 'smart10', item, answer: value });
+    reset();
+  };
+  return (
+    <>
+      <Head title={c.title} prompt={c.prompt} />
+      <div className="row" style={{ alignItems: 'center' }}><b>{c.status}</b><b style={{ flex: 'none' }}>{c.chips} Chips</b></div>
+      <div className="s10-pick">
+        {c.items.map((it, i) => (
+          <button key={i} className={`btn ${item === i ? 'selected' : ''} ${it.open ? 'open' : ''}`} aria-pressed={item === i} disabled={!c.myTurn || it.open} onClick={() => choose(i)}>{it.label}</button>
+        ))}
+      </div>
+      {c.canPass && <button className={`btn block ${pass ? 'selected' : ''}`} aria-pressed={pass} onClick={() => { reset(); setPass(true); }}>Passen – {c.chips} Chips sichern</button>}
+      {c.myTurn && (
+        <div className="lockstack">
+          {item !== null && (
+            <div className="card" style={{ display: 'grid', gap: 10 }}>
+              <b>{c.items[item].label}</b>
+              {c.answerKind === 'bool' && <div className="row">{option(true, 'Ja / Stimmt')}{option(false, 'Nein')}</div>}
+              {c.answerKind === 'choice' && <div className="s10-pick">{c.choices.map((ch) => option(ch, ch))}</div>}
+              {c.answerKind === 'number' && <input className="field num" inputMode="decimal" aria-label="Deine Zahl" value={num} onChange={(e) => setNum(e.target.value)} />}
+            </div>
+          )}
+          {/* No auto-lock: running out of time passes and keeps the chips. */}
+          <LockBar deadline={deadline} hint={item === null ? 'Feld antippen. Zeit um = Passen' : 'Jetzt antworten. Zeit um = Passen'}
+            label={pass ? `Passen, ${c.chips} Chips sichern` : ready ? `${said} einloggen` : null} sub={pass ? 'Hier tippen zum Bestätigen' : undefined} onLock={send} />
+        </div>
+      )}
+    </>
+  );
+}
+
+function Q1({ c, act, deadline }: C<'q1'>) {
+  const [answer, setAnswer] = useState<number | null>(null);
+  const [draftHint, setDraftHint] = useState<number | null>(null);
+  const sent = c.submitted;
+  // The answer is locked in once; the false hint can be marked or changed until the reveal.
+  const falseHint = sent ? sent.falseHint : draftHint;
+  const mark = (i: number) => { const hint = falseHint === i ? null : i; if (sent) act({ type: 'falseHint', hint }); else setDraftHint(hint); };
+  const send = () => { if (answer !== null) act({ type: 'q1', answer, falseHint: draftHint }); };
+  useAutoLock(c.last ? deadline : null, answer !== null && !sent ? send : null); // earlier deadlines only show the next hint
+  return (
+    <>
+      <Head title={c.title} />
+      <div className="phone-label">{sent ? `Welcher Hinweis ist falsch? +${fmt(c.bonus)} Bonus` : `Hinweise – einer ist falsch (Bonus +${fmt(c.bonus)}, geht auch später)`}</div>
+      <div className="options">
+        {c.hints.map((h, i) => <button key={i} className={`btn small ${falseHint === i ? 'selected' : ''}`} aria-pressed={falseHint === i} onClick={() => mark(i)}><b>{i + 1}</b>{h}{falseHint === i && <em>falsch</em>}</button>)}
+      </div>
+      {!sent && (
+        <>
+          <div className="phone-label">Was wird gesucht?</div>
+          <div className="options pair">
+            {c.options.map((o, i) => <button key={i} className={`btn ${answer === i ? 'selected' : ''}`} aria-pressed={answer === i} onClick={() => setAnswer(i)}>{LETTERS[i]}  {o}</button>)}
+          </div>
+        </>
+      )}
+      {sent && !c.last && <div className="muted">Weitere Hinweise kommen noch.</div>}
+      <LockBar deadline={deadline} hint={`Antwort antippen · jetzt ${fmt(c.value)} Punkte`}
+        done={sent && `Eingeloggt: ${c.options[sent.answer]}`}
+        label={answer !== null ? `${LETTERS[answer]} einloggen für ${fmt(c.value)}` : null}
+        sub={!sent ? undefined : falseHint === null ? 'Tipp oben noch den falschen Hinweis an' : `Falsch ist Hinweis ${falseHint + 1}, du kannst noch wechseln`} onLock={send} />
+    </>
+  );
+}
+
+export function Control({ c, act, deadline }: { c: Active; act: Act; deadline: number | null }) {
+  switch (c.ui) {
+    case 'choice': return <Choice c={c} act={act} deadline={deadline} />;
+    case 'number': return <NumberInput c={c} act={act} deadline={deadline} />;
+    case 'text': return <TextInput c={c} act={act} deadline={deadline} />;
+    case 'wager': return <Wager c={c} act={act} deadline={deadline} />;
+    case 'buzzer': return <Buzzer c={c} act={act} deadline={deadline} />;
+    case 'order': return <Order c={c} act={act} deadline={deadline} />;
+    case 'board': return <MiniBoard c={c} act={act} deadline={deadline} />;
+    case 'hotseat': return <HotSeat c={c} act={act} deadline={deadline} />;
+    case 'smart10': return <Smart10 c={c} act={act} deadline={deadline} />;
+    case 'q1': return <Q1 c={c} act={act} deadline={deadline} />;
+  }
+}
+
+/** Key that changes whenever a control is "new", so local selections reset between questions. */
+export function controlKey(c: Active): string {
+  return [c.ui, c.title, 'prompt' in c ? c.prompt : '', 'hints' in c ? c.options.join() : ''].join('|');
+}

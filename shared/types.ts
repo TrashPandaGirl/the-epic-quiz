@@ -1,0 +1,157 @@
+// Types shared by server and clients.
+
+// ---------- Questions ----------
+export type Difficulty = 1 | 2 | 3 | 4 | 5;
+
+interface QBase {
+  id: string;
+  difficulty: Difficulty;
+  category: string; // filled in by the loader from the file
+  categorySlug: string;
+}
+export interface McQuestion extends QBase { type: 'mc'; prompt: string; answer: string; wrong: string[]; note?: string }
+export interface EstimateQuestion extends QBase { type: 'estimate'; prompt: string; answer: number; unit: string }
+export interface OrderQuestion extends QBase { type: 'order'; prompt: string; items: string[] }
+export interface Smart10Item { label: string; answer: boolean | string | number }
+export interface Smart10Question extends QBase {
+  type: 'smart10'; prompt: string; answerKind: 'bool' | 'choice' | 'number'; choices?: string[]; items: Smart10Item[];
+}
+export interface Q1Question extends QBase { type: 'q1'; answer: string; hints: string[]; falseHint: number; wrong: string[] }
+export type Question = McQuestion | EstimateQuestion | OrderQuestion | Smart10Question | Q1Question;
+export type QuestionType = Question['type'];
+
+// ---------- Game config ----------
+export type RoundKind = 'blitz' | 'estimate' | 'board' | 'million' | 'smart10' | 'q1' | 'finale';
+export type GameMode = 'ultimate' | 'board' | 'million' | 'smart10' | 'q1' | 'estimate' | 'blitz';
+export type GameLength = 'short' | 'medium' | 'long';
+
+export interface GameSettings {
+  mode: GameMode;
+  length: GameLength;
+  shuffle: boolean; // ultimate only: random order (finale stays last)
+  disabled: RoundKind[]; // ultimate only: rounds left out
+  order?: RoundKind[]; // ultimate only: the host's own order of rounds (ignored when shuffled; finale stays last)
+  noHost?: boolean; // everyone plays: the game judges and moves on by itself
+}
+
+// ---------- Players ----------
+export interface PlayerInfo {
+  id: string;
+  name: string;
+  emoji: string;
+  color: string;
+  score: number;
+  connected: boolean;
+}
+
+export interface AwardFx { id: number; pid: string; delta: number; at: number }
+
+// ---------- Actions (client -> server) ----------
+export type PlayerAction =
+  | { type: 'choose'; index: number }
+  | { type: 'number'; value: number }
+  | { type: 'text'; value: string }
+  /** `reaction`: ms between green on this phone and the press; null = pressed before this phone turned green. */
+  | { type: 'buzz'; reaction?: number | null }
+  | { type: 'wager'; value: number }
+  | { type: 'order'; order: number[] }
+  | { type: 'cell'; col: number; row: number }
+  | { type: 'category'; index: number }
+  | { type: 'joker'; joker: 'fifty' | 'audience' | 'phone'; friend?: string }
+  | { type: 'lock'; index: number }
+  | { type: 'quit' }
+  | { type: 'pass' }
+  | { type: 'smart10'; item: number; answer: boolean | string | number }
+  | { type: 'q1'; answer: number; falseHint: number | null }
+  /** Q1: mark (or clear) the false hint after the answer is locked in. */
+  | { type: 'falseHint'; hint: number | null };
+
+export type HostAction =
+  | { type: 'next' }
+  | { type: 'skip' }
+  | { type: 'judge'; correct: boolean; pid?: string }
+  | { type: 'random' }
+  | { type: 'pause' }
+  | { type: 'resume' }
+  | { type: 'adjust'; pid: string; delta: number }
+  | { type: 'flag' }
+  | { type: 'start'; settings: GameSettings }
+  | { type: 'toLobby' }
+  | { type: 'resetScores' }
+  | { type: 'kick'; pid: string }
+  | { type: 'rename'; pid: string; name: string }
+  | { type: 'resetUsed' }
+  | { type: 'undo' };
+
+// ---------- Views (server -> client) ----------
+/** Die Million: points the hot seat leaves with after a right answer, when quitting now, after a wrong answer. */
+export interface Stakes { right: number; quit: number; wrong: number }
+
+/** What a phone should render. Rounds describe controls; the phone just draws them. */
+export type PlayerControl =
+  | { ui: 'wait'; title: string; text?: string }
+  | { ui: 'choice'; title: string; act?: 'choose' | 'category'; prompt?: string; options: { label: string; disabled?: boolean }[]; selected?: number | null; locked: boolean; hint?: string; /** A tap counts at once (changeable until `locked`). Without it: pick first, then lock in. */ live?: boolean }
+  | { ui: 'number'; title: string; prompt: string; unit: string; submitted: number | null }
+  | { ui: 'text'; title: string; prompt: string; submitted: string | null }
+  | { ui: 'wager'; title: string; text: string; min: number; max: number; submitted: number | null }
+  | { ui: 'buzzer'; title: string; state: 'waiting' | 'ready' | 'locked' | 'won' | 'out'; text?: string; lockedUntil?: number }
+  | { ui: 'order'; title: string; prompt: string; items: string[]; submitted: boolean }
+  | { ui: 'board'; title: string; categories: string[]; cells: { value: number; used: boolean }[][] }
+  | {
+      ui: 'hotseat'; title: string; prompt: string; options: { label: string; disabled?: boolean; /** Joker result for this answer. */ note?: string }[];
+      jokers: { fifty: boolean; audience: boolean; phone: boolean }; friends: { id: string; name: string }[];
+      locked: number | null; stakes: Stakes; busy?: string;
+    }
+  | {
+      ui: 'smart10'; title: string; prompt: string; answerKind: 'bool' | 'choice' | 'number'; choices: string[];
+      items: { label: string; open: boolean }[]; myTurn: boolean; chips: number; status: string; canPass: boolean;
+    }
+  | { ui: 'q1'; title: string; options: string[]; hints: string[]; submitted: { answer: number; falseHint: number | null } | null; value: number; bonus: number; /** No more hints to come: the timer now ends the question. */ last: boolean };
+
+export interface HostButton { label: string; action: HostAction; tone?: 'good' | 'bad' | 'main' }
+export interface HostRoundView { title: string; lines: string[]; answer?: string; buttons: HostButton[] }
+
+/** Round-specific TV payload; each round kind has its own shape (see client/src/tv). */
+export interface TvRoundView { kind: RoundKind; [k: string]: unknown }
+
+export interface CommonView {
+  serverNow: number;
+  phase: 'lobby' | 'intro' | 'round' | 'scores' | 'end';
+  paused: boolean;
+  roomCode: string;
+  joinUrl: string;
+  players: PlayerInfo[];
+  roundIndex: number;
+  roundCount: number;
+  round: { kind: RoundKind; title: string; subtitle: string; rules: string[]; multiplier: number } | null;
+  plan: { kind: RoundKind; title: string; multiplier: number }[];
+  deadline: number | null;
+  noHost: boolean;
+  /** Without a host: when the game moves on by itself, or null. */
+  autoNextAt: number | null;
+  awards: AwardFx[];
+  /** When the game ended; the ceremony runs from here (shared/ceremony.ts). Null before the end. */
+  endedAt: number | null;
+  /** Totals stay hidden between the judged finale and the ceremony, so nobody can read the winner early. */
+  secretScores: boolean;
+}
+
+export interface TvView extends CommonView {
+  role: 'tv';
+  qr: string;
+  stage: TvRoundView | null;
+  /** Between rounds: everyone's score when the last round began, so the TV can show who moved. */
+  before: Record<string, number> | null;
+}
+export interface PlayerView extends CommonView { role: 'player'; me: PlayerInfo | null; control: PlayerControl | null }
+export interface HostView extends CommonView {
+  role: 'host';
+  settings: GameSettings;
+  stage: HostRoundView | null;
+  /** Label of the host action that 'undo' would take back, or null. */
+  undo: string | null;
+  catalog: { categories: number; questions: Record<QuestionType, number>; unused: Record<QuestionType, number> };
+}
+export type AnyView = TvView | PlayerView | HostView;
+
+export interface FxEvent { sound: 'buzz' | 'correct' | 'wrong' | 'reveal' | 'tick' | 'fanfare' | 'lock' | 'join' | 'whoosh' }

@@ -1,0 +1,78 @@
+{
+  "category": "Olympia",
+  "slug": "olympia",
+  "emoji": "🏅",
+  "questions": [
+    {"id": "olympia-mc-001", "type": "mc", "difficulty": 1, "prompt": "Wie viele Ringe sind auf der olympischen Flagge zu sehen?", "answer": "5", "wrong": ["4", "6", "7"], "note": "Die Ringe stehen für die fünf (bewohnten) Kontinente."},
+    {"id": "olympia-mc-002", "type": "mc", "difficulty": 1, "prompt": "In welchem Land fanden 1896 die ersten Olympischen Spiele der Neuzeit statt?", "answer": "Griechenland", "wrong": ["Frankreich", "England", "USA"]},
+    {"id": "olympia-mc-003", "type": "mc", "difficulty": 1, "prompt": "Welche Stadt war 2024 Gastgeber der Olympischen Sommerspiele?", "answer": "Paris", "wrong": ["London", "Los Angeles", "Rom"]},
+    {"id": "olympia-mc-004", "type": "mc", "difficulty": 1, "prompt": "Im Abstand von wie vielen Jahren finden Olympische Sommerspiele normalerweise statt?", "answer": "4 Jahre", "wrong": ["2 Jahre", "3 Jahre", "5 Jahre"], "note": "Ausgefallen sind nur die Spiele der Weltkriegsjahre; Tokio 2020 wurde wegen Corona auf 2021 verschoben."},
+    {"id": "olympia-mc-005", "type": "mc", "difficulty": 1, "prompt": "Welcher Sprinter gewann 2008, 2012 und 2016 jeweils olympisches Gold über 100 Meter?", "answer": "Usain Bolt", "wrong": ["Justin Gatlin", "Yohan Blake", "Carl Lewis"]},
+    {"id": "olympia-mc-006", "type": "mc", "difficulty": 1, "prompt": "Wie heißen die Spiele für Sportlerinnen und Sportler mit Behinderung, die jeweils kurz nach Olympia am selben Ort stattfinden?", "answer": "Paralympics", "wrong": ["Special Olympics", "World Games", "Invictus Games"]},
+
+    {"id": "olympia-mc-007", "type": "mc", "difficulty": 2, "prompt": "Welcher US-Schwimmer gewann bei Olympischen Spielen insgesamt 23 Goldmedaillen – mehr als jeder andere Mensch?", "answer": "Michael Phelps", "wrong": ["Mark Spitz", "Ryan Lochte", "Ian Thorpe"]},
+    {"id": "olympia-mc-008", "type": "mc", "difficulty": 2, "prompt": "An welchem antiken Ort in Griechenland wird vor den Spielen traditionell das Feuer mit Sonnenlicht und einem Hohlspiegel entzündet?", "answer": "Olympia", "wrong": ["Athen", "Delphi", "Korinth"]},
+    {"id": "olympia-mc-009", "type": "mc", "difficulty": 2, "prompt": "Welcher französische Baron gilt als Begründer der Olympischen Spiele der Neuzeit?", "answer": "Pierre de Coubertin", "wrong": ["Carl Diem", "Avery Brundage", "Juan Antonio Samaranch"]},
+    {"id": "olympia-mc-010", "type": "mc", "difficulty": 2, "prompt": "In welcher Stadt wurden die Sommerspiele 1972 von einem Terroranschlag auf die israelische Mannschaft überschattet?", "answer": "München", "wrong": ["Mexiko-Stadt", "Montreal", "Rom"]},
+    {"id": "olympia-mc-011", "type": "mc", "difficulty": 2, "prompt": "Welche Stadt richtete als erste sowohl Olympische Sommerspiele (2008) als auch Winterspiele (2022) aus?", "answer": "Peking", "wrong": ["Tokio", "Seoul", "Sapporo"]},
+    {"id": "olympia-mc-012", "type": "mc", "difficulty": 2, "prompt": "Welcher Österreicher raste 1976 bei den olympischen Heimspielen am Patscherkofel zu Gold in der Abfahrt?", "answer": "Franz Klammer", "wrong": ["Karl Schranz", "Toni Sailer", "Hermann Maier"], "note": "Knapp geschlagen wurde Titelverteidiger Bernhard Russi aus der Schweiz."},
+
+    {"id": "olympia-mc-013", "type": "mc", "difficulty": 3, "prompt": "Wie lautet das lateinische olympische Motto, das 2021 um das Wort „communiter“ ergänzt wurde?", "answer": "Citius, altius, fortius", "wrong": ["Mens sana in corpore sano", "Per aspera ad astra", "Veni, vidi, vici"]},
+    {"id": "olympia-mc-014", "type": "mc", "difficulty": 3, "prompt": "Welche rumänische Turnerin erhielt 1976 in Montreal als Erste die Traumnote 10,0?", "answer": "Nadia Comăneci", "wrong": ["Olga Korbut", "Věra Čáslavská", "Larissa Latynina"], "note": "Die Anzeigetafeln waren darauf nicht ausgelegt und zeigten „1.00“ an."},
+    {"id": "olympia-mc-015", "type": "mc", "difficulty": 3, "prompt": "Welche Sportart feierte 2024 in Paris ihre olympische Premiere?", "answer": "Breaking", "wrong": ["Skateboarding", "Surfen", "Sportklettern"], "note": "Skateboarding, Surfen und Sportklettern waren bereits 2021 in Tokio neu dabei."},
+    {"id": "olympia-mc-016", "type": "mc", "difficulty": 3, "prompt": "Welcher US-Hochspringer wurde 1968 in Mexiko-Stadt mit einer damals neuen Rückwärts-Technik Olympiasieger?", "answer": "Dick Fosbury", "wrong": ["Valeri Brumel", "Jesse Owens", "Bob Beamon"]},
+    {"id": "olympia-mc-017", "type": "mc", "difficulty": 3, "prompt": "Welche österreichische Mathematikerin gewann 2021 in Tokio sensationell das olympische Straßenrennen der Radfahrerinnen?", "answer": "Anna Kiesenhofer", "wrong": ["Christina Schweinberger", "Verena Preiner", "Julia Hauser"], "note": "Viele Favoritinnen glaubten im Ziel, sie selbst hätten gewonnen – sie hatten Kiesenhofers Ausreißversuch übersehen."},
+    {"id": "olympia-mc-018", "type": "mc", "difficulty": 3, "prompt": "Welchem kanadischen Sprinter wurde 1988 in Seoul das 100-m-Gold wegen Dopings aberkannt?", "answer": "Ben Johnson", "wrong": ["Donovan Bailey", "Carl Lewis", "Linford Christie"]},
+
+    {"id": "olympia-mc-019", "type": "mc", "difficulty": 4, "prompt": "Welcher Ort richtete 1924 die ersten Olympischen Winterspiele aus?", "answer": "Chamonix", "wrong": ["St. Moritz", "Lake Placid", "Oslo"]},
+    {"id": "olympia-mc-020", "type": "mc", "difficulty": 4, "prompt": "In welchem Jahr fanden Sommer- und Winterspiele zum letzten Mal im selben Jahr statt?", "answer": "1992", "wrong": ["1988", "1994", "1996"], "note": "Danach wurde umgestellt: Lillehammer folgte schon 1994, seither wechseln Sommer und Winter im Zweijahrestakt."},
+    {"id": "olympia-mc-021", "type": "mc", "difficulty": 4, "prompt": "Wie hieß der bunt gestreifte Dackel, der 1972 in München das Maskottchen der Spiele war?", "answer": "Waldi", "wrong": ["Misha", "Amik", "Schuss"]},
+    {"id": "olympia-mc-022", "type": "mc", "difficulty": 4, "prompt": "Welche Mannschaftsdisziplin, bei der zwei Teams an einem Seil ziehen, war von 1900 bis 1920 olympisch?", "answer": "Tauziehen", "wrong": ["Rudern", "Seilspringen", "Kraftdreikampf"]},
+    {"id": "olympia-mc-023", "type": "mc", "difficulty": 4, "prompt": "Welcher Tscheche gewann 1952 in Helsinki Gold über 5000 m, 10.000 m und im Marathon?", "answer": "Emil Zátopek", "wrong": ["Paavo Nurmi", "Lasse Virén", "Abebe Bikila"], "note": "Es war sein allererster Marathon überhaupt."},
+    {"id": "olympia-mc-024", "type": "mc", "difficulty": 4, "prompt": "In welcher Sportart holte Österreich 2024 in Paris beide seiner Goldmedaillen?", "answer": "Segeln", "wrong": ["Klettern", "Judo", "Rudern"], "note": "Gold gab es für Lara Vadlau/Lukas Mähr im 470er und für Valentin Bontus im Kitesurfen."},
+
+    {"id": "olympia-mc-025", "type": "mc", "difficulty": 5, "prompt": "In welcher Stadt fanden 1956 die olympischen Reitwettbewerbe statt, weil Australien strenge Quarantäneregeln für Pferde hatte?", "answer": "Stockholm", "wrong": ["Helsinki", "London", "Rom"]},
+    {"id": "olympia-mc-026", "type": "mc", "difficulty": 5, "prompt": "Bei welchen Spielen wurden zum letzten Mal olympische Medaillen in Kunstwettbewerben (Malerei, Literatur, Musik …) vergeben?", "answer": "London 1948", "wrong": ["Berlin 1936", "Helsinki 1952", "Amsterdam 1928"], "note": "Pierre de Coubertin gewann 1912 selbst – unter Pseudonym – Gold für Literatur."},
+    {"id": "olympia-mc-027", "type": "mc", "difficulty": 5, "prompt": "In welcher Sportart wird die olympische Disziplin „Keirin“ ausgetragen?", "answer": "Bahnradsport", "wrong": ["Judo", "Kanu", "Bogenschießen"], "note": "Keirin stammt aus Japan; ein Schrittmacher führt das Feld in den ersten Runden an."},
+    {"id": "olympia-mc-028", "type": "mc", "difficulty": 5, "prompt": "Welche Stadt richtete 1904 als erste Stadt der USA Olympische Sommerspiele aus?", "answer": "St. Louis", "wrong": ["Chicago", "Philadelphia", "Boston"], "note": "Ursprünglich hatte Chicago den Zuschlag, die Spiele wanderten aber zur Weltausstellung nach St. Louis."},
+    {"id": "olympia-mc-029", "type": "mc", "difficulty": 5, "prompt": "Welche sowjetische Turnerin hielt mit 18 olympischen Medaillen bis 2012 den Rekord für die meisten Medaillen?", "answer": "Larissa Latynina", "wrong": ["Olga Korbut", "Ljudmila Turischtschewa", "Swetlana Chorkina"], "note": "Erst Michael Phelps übertraf sie 2012 in London."},
+    {"id": "olympia-mc-030", "type": "mc", "difficulty": 5, "prompt": "Welcher Äthiopier gewann 1960 in Rom barfuß den olympischen Marathon?", "answer": "Abebe Bikila", "wrong": ["Mamo Wolde", "Haile Gebrselassie", "Miruts Yifter"], "note": "Vier Jahre später in Tokio verteidigte er den Titel – diesmal mit Schuhen."},
+
+    {"id": "olympia-estimate-001", "type": "estimate", "difficulty": 3, "prompt": "In welchem Jahr durften Frauen erstmals an Olympischen Spielen der Neuzeit teilnehmen?", "answer": 1900, "unit": ""},
+    {"id": "olympia-estimate-002", "type": "estimate", "difficulty": 4, "prompt": "In welchem Jahr v. Chr. fanden der Überlieferung nach die ersten antiken Olympischen Spiele statt?", "answer": 776, "unit": "v. Chr."},
+    {"id": "olympia-estimate-003", "type": "estimate", "difficulty": 4, "prompt": "Wie viele Medaillenentscheidungen gab es bei den Sommerspielen 2024 in Paris?", "answer": 329, "unit": ""},
+    {"id": "olympia-estimate-004", "type": "estimate", "difficulty": 3, "prompt": "In welchem Jahr wurde das Internationale Olympische Komitee (IOC) gegründet?", "answer": 1894, "unit": ""},
+
+    {"id": "olympia-order-001", "type": "order", "difficulty": 3, "prompt": "Sortiere diese Gastgeber Olympischer Winterspiele nach dem Jahr ihrer ersten Austragung, beginnend mit dem frühesten.", "items": ["St. Moritz", "Innsbruck", "Lillehammer", "Sotschi"]},
+    {"id": "olympia-order-002", "type": "order", "difficulty": 2, "prompt": "Sortiere diese Olympischen Sommerspiele chronologisch, beginnend mit den frühesten.", "items": ["Berlin", "Moskau", "Sydney", "Rio de Janeiro"]},
+
+    {"id": "olympia-smart10-001", "type": "smart10", "difficulty": 3, "prompt": "War diese Stadt bis einschließlich 2024 schon einmal Gastgeber Olympischer Sommerspiele?", "answerKind": "bool", "items": [
+      {"label": "Amsterdam", "answer": true},
+      {"label": "Wien", "answer": false},
+      {"label": "Helsinki", "answer": true},
+      {"label": "Madrid", "answer": false},
+      {"label": "Stockholm", "answer": true},
+      {"label": "Istanbul", "answer": false},
+      {"label": "Montreal", "answer": true},
+      {"label": "Kapstadt", "answer": false},
+      {"label": "Antwerpen", "answer": true},
+      {"label": "Mexiko-Stadt", "answer": true}
+    ]},
+    {"id": "olympia-smart10-002", "type": "smart10", "difficulty": 2, "prompt": "Auf welchem Kontinent lag der Austragungsort dieser Olympischen Spiele?", "answerKind": "choice", "choices": ["Europa", "Asien", "Amerika", "Australien"], "items": [
+      {"label": "Sydney 2000", "answer": "Australien"},
+      {"label": "Nagano 1998", "answer": "Asien"},
+      {"label": "Lake Placid 1980", "answer": "Amerika"},
+      {"label": "Sarajevo 1984", "answer": "Europa"},
+      {"label": "Seoul 1988", "answer": "Asien"},
+      {"label": "Melbourne 1956", "answer": "Australien"},
+      {"label": "Calgary 1988", "answer": "Amerika"},
+      {"label": "Albertville 1992", "answer": "Europa"},
+      {"label": "Atlanta 1996", "answer": "Amerika"},
+      {"label": "Sapporo 1972", "answer": "Asien"}
+    ]},
+
+    {"id": "olympia-q1-001", "type": "q1", "difficulty": 2, "answer": "Innsbruck", "hints": ["Hier fanden 2012 die ersten Olympischen Jugend-Winterspiele statt.", "Hier gewann Toni Sailer 1956 drei olympische Goldmedaillen.", "Die Stadt war 1964 und 1976 Gastgeber Olympischer Winterspiele.", "Das Goldene Dachl ist ihr Wahrzeichen."], "falseHint": 1, "wrong": ["Garmisch-Partenkirchen", "Cortina d’Ampezzo", "Salzburg"]},
+    {"id": "olympia-q1-002", "type": "q1", "difficulty": 3, "answer": "Jesse Owens", "hints": ["1935 stellte er an einem einzigen Nachmittag binnen rund 45 Minuten mehrere Weltrekorde auf.", "Der US-Amerikaner war Sprinter und Weitspringer.", "Eine seiner vier Goldmedaillen bei denselben Spielen holte er im Hochsprung.", "Bei den Spielen 1936 in Berlin wurde er zum Star – sehr zum Ärger der NS-Propaganda."], "falseHint": 2, "wrong": ["Carl Lewis", "Jim Thorpe", "Ralph Metcalfe"]},
+    {"id": "olympia-q1-003", "type": "q1", "difficulty": 3, "answer": "Mark Spitz", "hints": ["Sein Rekord von sieben Goldmedaillen bei einer einzigen Austragung ist bis heute unübertroffen.", "Bei jedem seiner sieben Olympiasiege 1972 stellte er einen Weltrekord auf.", "Sein Markenzeichen war ein dichter Schnurrbart.", "Der US-Schwimmer war der große Star der Spiele 1972 in München."], "falseHint": 0, "wrong": ["Michael Phelps", "Matt Biondi", "Ian Thorpe"]}
+  ]
+}
