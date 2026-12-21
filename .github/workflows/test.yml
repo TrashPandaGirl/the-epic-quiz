@@ -1,0 +1,43 @@
+# Plays the quiz on Windows, Linux and the Mac with the current Node.js versions.
+name: Test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: ${{ matrix.os }} · Node ${{ matrix.node }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+        node: [24, 26]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run validate
+      - run: npm run simulate
+      - run: npm run build
+      - name: Ganzes Spiel am echten Server
+        shell: bash
+        env:
+          HOST_PIN: '4321'
+          DATA_DIR: ${{ runner.temp }}/quizdata
+        run: |
+          node --import tsx server/index.ts > server.log 2>&1 &
+          SERVER=$!
+          for i in $(seq 60); do curl -sf http://localhost:3000/tv > /dev/null && break; sleep 1; done
+          status=0
+          node --import tsx scripts/smoke.ts || status=$?
+          kill $SERVER || true
+          cat server.log
+          exit $status

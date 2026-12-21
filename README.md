@@ -8,7 +8,7 @@ Mehr Bilder: [Fernseher](screenshots/uebersicht/fernseher-1.jpg), [Handy](screen
 
 ## Selbst spielen
 
-Du brauchst einen Laptop, auf dem [Node.js](https://nodejs.org) installiert ist (getestet mit Version 26 auf dem Mac), einen Fernseher oder Bildschirm mit Browser und ein Handy pro Person, alle im selben WLAN.
+Du brauchst einen Laptop mit Windows, macOS oder Linux, auf dem [Node.js](https://nodejs.org) installiert ist, einen Fernseher oder Bildschirm mit Browser und ein Handy pro Person, alle im selben WLAN.
 
 ```bash
 git clone https://github.com/TrashPandaGirl/the-epic-quiz.git
@@ -16,6 +16,20 @@ cd the-epic-quiz
 npm install        # einmalig
 npm start          # baut die App und startet den Server
 ```
+
+Auf Windows die Befehle in **Windows Terminal** oder PowerShell eingeben (im alten schwarzen Eingabefenster erscheinen die Emojis als Kästchen).
+
+### Handys kommen nicht rein?
+
+- **Firewall:** Beim ersten Start fragt das System, ob Node.js Verbindungen annehmen darf → **Erlauben**. Auf Windows muss außerdem das WLAN als **privates Netzwerk** eingestellt sein (Einstellungen → Netzwerk und Internet → WLAN → dein Netzwerk → Netzwerkprofiltyp „Privat“). Bei „Öffentlich“ blockiert Windows die Handys.
+- **Falsche Adresse:** Das Terminal zeigt die Adresse, die im QR-Code steckt. Hat der Laptop mehrere Netzwerke (VPN, WSL, Docker, VirtualBox), nennt das Terminal die anderen gleich darunter. Die richtige ist die WLAN-Adresse, meist `192.168.…` (auf Windows mit `ipconfig` nachsehen). Dann den Server mit dieser Adresse starten:
+
+  ```bash
+  # Windows (PowerShell)
+  $env:PUBLIC_HOST="192.168.1.23"; npm start
+  # macOS und Linux
+  PUBLIC_HOST=192.168.1.23 npm start
+  ```
 
 ## Am Abend
 
@@ -26,8 +40,6 @@ Das Terminal zeigt:
 - **📱 Spieler:** QR-Code am Fernseher scannen (gleiches WLAN!).
 
 **Ohne Quizmaster:** Im Panel beim Einrichten „Ohne Quizmaster“ wählen, dann spielen alle mit. Das Spiel wertet selbst (Board und Finale mit vier Antworten am Handy) und geht automatisch weiter. Das Panel zeigt dann keine Lösungen; Pause, Rückgängig und „Frage ersetzen“ gehen weiterhin. Alle Wartezeiten stehen in `server/scoring.ts` unter `noHost`.
-
-Beim ersten Start fragt macOS, ob `node` eingehende Verbindungen annehmen darf → **Erlauben**.
 
 Falsch gewertet oder verklickt? Im Host-Panel **„↩ Rückgängig“** – nimmt die letzten Quizmaster-Aktionen samt Punkten zurück. Beliebige Korrekturen: auf den Punktestand des Spielers tippen (**„653 ±“**) und Betrag eingeben, z. B. `-150`.
 
@@ -67,6 +79,7 @@ Eine JSON-Datei pro Kategorie in `questions/`. `npm run validate` prüft den Kat
 npm run dev        # Server mit Live-Reload (Port 3000)
 npm test           # Regeln & Punkte jeder Runde
 npm run simulate   # Bots spielen alle Modi komplett durch
+npx tsx scripts/smoke.ts   # ganzes Spiel am laufenden Server (braucht HOST_PIN und DATA_DIR wie der Server)
 npm run typecheck
 npx tsx scripts/bots.ts <RAUMCODE> 4   # vier Bots spielen am laufenden Server mit
 ```

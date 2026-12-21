@@ -1,3 +1,4 @@
+import dgram from 'node:dgram';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
@@ -25,12 +26,28 @@ function readJson<T>(file: string, fallback: T): T {
   try { return JSON.parse(fs.readFileSync(file, 'utf8')) as T; } catch { return fallback; }
 }
 
-function lanAddress(): string {
+/** Every outside IPv4 address of this computer. Windows laptops often have virtual ones too (VPN, WSL, Docker, VirtualBox). */
+const lanCandidates = Object.entries(os.networkInterfaces())
+  .flatMap(([name, list]) => (list ?? []).map((i) => ({ name, ...i })))
+  .filter((i) => i.family === 'IPv4' && !i.internal);
+
+/** The address of the network that leads to the router: the one the phones in the same Wi-Fi can reach.
+ *  Connecting a UDP socket only asks the system for its route; it sends nothing. */
+function routedAddress(): Promise<string | undefined> {
+  return new Promise((resolve) => {
+    const s = dgram.createSocket('udp4');
+    const done = (a?: string) => { try { s.close(); } catch { /* already closed */ } resolve(a); };
+    s.on('error', () => done());
+    s.connect(53, '1.1.1.1', () => {
+      const a = s.address().address;
+      done(lanCandidates.some((c) => c.address === a) ? a : undefined);
+    });
+  });
+}
+
+async function lanAddress(): Promise<string> {
   if (process.env.PUBLIC_HOST) return process.env.PUBLIC_HOST;
-  const candidates = Object.entries(os.networkInterfaces())
-    .flatMap(([name, list]) => (list ?? []).map((i) => ({ name, ...i })))
-    .filter((i) => i.family === 'IPv4' && !i.internal);
-  return (candidates.find((i) => i.name === 'en0') ?? candidates[0])?.address ?? 'localhost';
+  return (await routedAddress()) ?? (lanCandidates.find((i) => i.name === 'en0') ?? lanCandidates[0])?.address ?? 'localhost';
 }
 
 // ---------- state ----------
@@ -45,7 +62,7 @@ if (!/^\d{4,8}$/.test(pin)) { pin = String(randomInt(1000, 10000)); fs.writeFile
 const io = new Server({ cors: { origin: false } });
 const game = new Game({ catalog, fx: (sound) => io.to('tv').emit('fx', { sound }) }, saved.state);
 
-const host = lanAddress();
+const host = await lanAddress();
 const baseUrl = `http://${host}:${PORT}`;
 let qrFor = '';
 let qr = '';
@@ -55,11 +72,20 @@ async function joinInfo() {
   return { joinUrl, qr };
 }
 
+let saveFailed = false;
+/** Saving must never stop the game: on Windows a virus scanner can hold the file for a moment. */
 function persist() {
   const data = JSON.stringify({ state: game.state, used: [...catalog.used] });
-  fs.writeFileSync(SAVE + '.tmp', data);
-  fs.renameSync(SAVE + '.tmp', SAVE);
-  fs.writeFileSync(FLAGGED, JSON.stringify([...catalog.flagged], null, 1));
+  try {
+    fs.writeFileSync(SAVE + '.tmp', data);
+    try { fs.renameSync(SAVE + '.tmp', SAVE); } catch { fs.writeFileSync(SAVE, data); }
+    fs.writeFileSync(FLAGGED, JSON.stringify([...catalog.flagged], null, 1));
+    if (saveFailed) console.log('✅  Spielstand wird wieder gespeichert.');
+    saveFailed = false;
+  } catch (err) {
+    if (!saveFailed) console.error('⚠️  Spielstand konnte nicht gespeichert werden, das Spiel läuft weiter:', err);
+    saveFailed = true;
+  }
 }
 
 // ---------- realtime ----------
@@ -192,6 +218,8 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(`   📺  Fernseher:   ${baseUrl}/tv`);
   console.log(`   🎙️   Quizmaster:  ${baseUrl}/host   (PIN: ${pin})`);
   console.log(`   📱  Spieler:     QR-Code am Fernseher scannen (Raumcode ${game.state.roomCode})\n`);
+  const others = lanCandidates.map((c) => c.address).filter((a) => a !== host);
+  if (others.length && !process.env.PUBLIC_HOST) console.log(`   Handys kommen nicht rein? Dieser Computer hat auch ${others.join(', ')}. Siehe README, „Falsche Adresse“.\n`);
   console.log(`   Fragen: ${questions.length} in ${s.categories} Kategorien (${Object.entries(s.questions).map(([t, n]) => `${t} ${n}`).join(', ')})`);
   if (saved.state) console.log(`   Spielstand wiederhergestellt (${game.state.players.length} Spieler, Phase: ${game.state.phase}).`);
   console.log('');
