@@ -1,4 +1,8 @@
 node_modules
+# Eigene Fragen bleiben auf dem eigenen Rechner
+eigene-fragen/*
+!eigene-fragen/ANLEITUNG.md
+!eigene-fragen/_vorlage.json
 dist
 # Spielstände, Quizmaster-PIN und gemeldete Fragen
 data

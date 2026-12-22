@@ -81,6 +81,12 @@ function Setup({ v, send }: { v: HostView; send: (a: HostAction) => void }) {
           </ol>
         </>
       ) : <div className="muted">Ablauf: {s.mode === 'ultimate' && s.shuffle ? 'wird beim Start gemischt' : plan.map((r) => `${r.title}${r.multiplier !== 1 ? ` ${times(r.multiplier)}` : ''}`).join(' → ') || '—'}</div>}
+      {v.catalog.own.total > 0 ? (
+        <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <input type="checkbox" checked={s.ownFirst !== false} onChange={(e) => setS({ ...s, ownFirst: e.target.checked })} />
+          Eigene Fragen bevorzugen ({v.catalog.own.unused} von {v.catalog.own.total} unbenutzt)
+        </label>
+      ) : <div className="muted">Eigene Fragen? Anleitung in eigene-fragen/ANLEITUNG.md, danach den Server neu starten.</div>}
       <button className="btn main" disabled={v.players.length === 0 || plan.length === 0} onClick={() => send({ type: 'start', settings: s })}>
         {v.players.length === 0 ? 'Warte auf Spieler …' : `Spiel starten mit ${v.players.length} Spieler${v.players.length === 1 ? '' : 'n'}`}
       </button>

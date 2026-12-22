@@ -1,0 +1,49 @@
+{
+  "category": "Unsere Runde",
+  "emoji": "🥳",
+  "questions": [
+    {
+      "type": "mc",
+      "difficulty": 1,
+      "prompt": "Was trinkt Alex am liebsten?",
+      "answer": "Spezi",
+      "wrong": ["Apfelsaft", "Kaffee", "Kakao"],
+      "note": "Dieser Satz erscheint bei der Auflösung. Die Zeile darf auch fehlen."
+    },
+    {
+      "type": "estimate",
+      "prompt": "Wie viele Kilometer sind wir im letzten Urlaub gefahren?",
+      "answer": 1240,
+      "unit": "km"
+    },
+    {
+      "type": "order",
+      "prompt": "Wer ist wie lange in der Runde? Am längsten zuerst.",
+      "items": ["Alex", "Kim", "Sam", "Toni"]
+    },
+    {
+      "type": "smart10",
+      "prompt": "Stimmt das über unseren Urlaub?",
+      "answerKind": "bool",
+      "items": [
+        { "label": "Es hat geregnet", "answer": true },
+        { "label": "Wir waren am Meer", "answer": true },
+        { "label": "Jemand hat den Pass vergessen", "answer": false },
+        { "label": "Wir sind geflogen", "answer": false },
+        { "label": "Es gab jeden Tag Eis", "answer": true },
+        { "label": "Wir haben gezeltet", "answer": false },
+        { "label": "Das Auto hatte eine Panne", "answer": false },
+        { "label": "Kim hat gekocht", "answer": true },
+        { "label": "Wir waren zwei Wochen weg", "answer": false },
+        { "label": "Es gab Sonnenbrand", "answer": true }
+      ]
+    },
+    {
+      "type": "q1",
+      "answer": "Der Grillabend",
+      "hints": ["Es war Sommer", "Es gab Würstchen", "Es hat geschneit", "Der Nachbar kam vorbei"],
+      "falseHint": 2,
+      "wrong": ["Die Silvesterfeier", "Der Umzug", "Die Radtour"]
+    }
+  ]
+}

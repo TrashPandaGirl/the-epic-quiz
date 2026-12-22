@@ -90,6 +90,7 @@ export class Game {
       roomCode: newRoomCode(this.random), phase: 'lobby', settings: { ...DEFAULT_SETTINGS }, players: [], plan: [],
       roundIndex: 0, round: null, pausedAt: null, awards: [], awardSeq: 0, tiebreakDone: false,
     };
+    this.catalog.ownFirst = this.state.settings.ownFirst !== false;
   }
 
   // ---------- players ----------
@@ -301,6 +302,7 @@ export class Game {
         const plan = buildPlan(a.settings, this.random);
         if (plan.length === 0) return; // every round left out: nothing to play
         s.settings = a.settings;
+        this.catalog.ownFirst = a.settings.ownFirst !== false;
         s.plan = plan;
         s.roundIndex = 0;
         s.round = null;

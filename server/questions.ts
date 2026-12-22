@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
@@ -21,7 +22,7 @@ const smart10 = z
         : typeof it.answer === 'string' && (q.choices ?? []).includes(it.answer)), 'smart10 answers do not match answerKind/choices');
 const q1 = z
   .object({ ...base, type: z.literal('q1'), answer: z.string().min(1), hints: z.array(z.string().min(1)).length(4), falseHint: z.number().int().min(0).max(3), wrong: z.array(z.string().min(1)).length(3) });
-const question = z.union([mc, estimate, order, smart10, q1]);
+const SCHEMAS = { mc, estimate, order, smart10, q1 };
 
 const file = z.object({ category: z.string().min(1), slug: z.string().min(1), emoji: z.string().optional(), questions: z.array(z.unknown()) });
 
@@ -29,42 +30,89 @@ export const QUESTION_TYPES: QuestionType[] = ['mc', 'estimate', 'order', 'smart
 
 export interface CategoryInfo { slug: string; name: string; emoji: string }
 
-/** Loads every questions/*.json file. Invalid questions are skipped with a warning so one typo never blocks the evening. */
-export function loadCatalog(dir: string): { questions: Question[]; categories: CategoryInfo[]; warnings: string[] } {
-  const warnings: string[] = [];
-  const questions: Question[] = [];
-  const categories: CategoryInfo[] = [];
-  if (!fs.existsSync(dir)) return { questions, categories, warnings: [`Fragenordner ${dir} fehlt`] };
-  const seen = new Set<string>();
-  for (const name of fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort()) {
+/** What to tell someone who is not a programmer when a field is wrong. */
+const FIELD_HELP: Record<string, string> = {
+  prompt: 'die Frage als Text',
+  answer: 'die richtige Antwort (bei "estimate" eine Zahl ohne Anführungszeichen, sonst Text)',
+  wrong: 'genau 3 falsche Antworten, z. B. ["A", "B", "C"]',
+  items: 'bei "order" genau 4 Einträge in der richtigen Reihenfolge, bei "smart10" genau 10 mit "label" und "answer"',
+  hints: 'genau 4 Hinweise',
+  falseHint: 'eine Zahl von 0 bis 3 (0 = der erste Hinweis ist falsch)',
+  difficulty: 'eine Zahl von 1 bis 5',
+  answerKind: '"bool", "choice" oder "number"',
+  choices: 'eine Liste der möglichen Antworten',
+  unit: 'die Einheit als Text, z. B. "Jahre"',
+  id: 'ein Text',
+};
+
+/** Returns the checked question, or what is wrong with it. */
+function check(q: unknown): { data: Omit<Question, 'category' | 'categorySlug'> } | { problem: string } {
+  const type = (q as { type?: unknown } | null)?.type;
+  if (typeof type !== 'string' || !Object.hasOwn(SCHEMAS, type)) return { problem: `"type" muss ${QUESTION_TYPES.map((t) => `"${t}"`).join(', ')} sein` };
+  const r = SCHEMAS[type as QuestionType].safeParse(q);
+  if (r.success) return { data: r.data as Omit<Question, 'category' | 'categorySlug'> };
+  const issue = r.error.issues[0];
+  const field = String(issue.path[0] ?? '');
+  return { problem: FIELD_HELP[field] ? `"${field}" fehlt oder ist falsch: ${FIELD_HELP[field]}` : issue.message };
+}
+
+/** Own files may leave out "id" and "difficulty" (and "unit"). The id comes from the content, so it survives reordering. */
+function completeOwn(q: unknown, slug: string): unknown {
+  if (!q || typeof q !== 'object') return q;
+  const { id, difficulty, ...content } = q as Record<string, unknown>;
+  const hash = createHash('sha1').update(JSON.stringify(content)).digest('hex').slice(0, 10);
+  return { ...(content.type === 'estimate' ? { unit: '' } : {}), ...content, difficulty: difficulty ?? 2, id: id ?? `${slug}-${hash}` };
+}
+
+export interface Loaded { questions: Question[]; categories: CategoryInfo[]; warnings: string[] }
+
+/** Loads every questions/*.json file. Invalid questions are skipped with a warning so one typo never blocks the evening.
+ *  With `own`, the folder holds the players' own questions: less to fill in, and files starting with "_" are templates. */
+export function loadCatalog(dir: string, { own = false, into }: { own?: boolean; into?: Loaded } = {}): Loaded {
+  const loaded: Loaded = into ?? { questions: [], categories: [], warnings: [] };
+  const { questions, categories, warnings } = loaded;
+  if (!fs.existsSync(dir)) {
+    if (!own) warnings.push(`Fragenordner ${dir} fehlt`);
+    return loaded;
+  }
+  const seen = new Set(questions.map((q) => q.id));
+  for (const name of fs.readdirSync(dir).filter((f) => f.endsWith('.json') && !(own && /^[._]/.test(f))).sort()) {
     let raw: unknown;
     try {
-      raw = JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8'));
+      // Windows editors like to put an invisible byte order mark in front.
+      raw = JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8').replace(/^\uFEFF/, ''));
     } catch (e) {
-      warnings.push(`${name}: kein gültiges JSON (${(e as Error).message})`);
+      warnings.push(`${name}: kein gültiges JSON, meist fehlt ein Komma oder ein gerades Anführungszeichen " (${(e as Error).message})`);
       continue;
     }
+    const stem = name.slice(0, -'.json'.length);
+    const ownSlug = `eigen-${stem.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-')}`;
+    if (own && raw && typeof raw === 'object') raw = { category: stem, ...raw, slug: ownSlug };
     const f = file.safeParse(raw);
-    if (!f.success) { warnings.push(`${name}: Dateikopf ungültig`); continue; }
-    categories.push({ slug: f.data.slug, name: f.data.category, emoji: f.data.emoji ?? '❓' });
-    for (const q of f.data.questions) {
-      const r = question.safeParse(q);
-      if (!r.success) {
-        warnings.push(`${name}: ${(q as { id?: string })?.id ?? '?'} ungültig – ${r.error.issues[0]?.message}`);
-        continue;
+    if (!f.success) { warnings.push(`${name}: Dateikopf ungültig, es braucht "category" und eine Liste "questions"`); continue; }
+    categories.push({ slug: f.data.slug, name: f.data.category, emoji: f.data.emoji ?? (own ? '⭐' : '❓') });
+    f.data.questions.forEach((q, i) => {
+      const r = check(own ? completeOwn(q, f.data.slug) : q);
+      if ('problem' in r) {
+        const { id, prompt } = (q ?? {}) as { id?: string; prompt?: string };
+        warnings.push(`${name}: Frage ${i + 1}${id ? ` (${id})` : prompt ? ` („${String(prompt).slice(0, 40)}“)` : ''} – ${r.problem}`);
+        return;
       }
-      if (seen.has(r.data.id)) { warnings.push(`${name}: doppelte ID ${r.data.id}`); continue; }
+      if (seen.has(r.data.id)) { warnings.push(`${name}: Frage ${i + 1} ist doppelt (ID ${r.data.id})`); return; }
       seen.add(r.data.id);
-      questions.push({ ...r.data, category: f.data.category, categorySlug: f.data.slug } as Question);
-    }
+      questions.push({ ...r.data, category: f.data.category, categorySlug: f.data.slug, ...(own ? { own: true } : {}) } as Question);
+    });
   }
-  return { questions, categories, warnings };
+  return loaded;
 }
 
 type ByType<T extends QuestionType> = Extract<Question, { type: T }>;
 
 /** Hands out questions that have not been used yet (across games), never ones flagged by the host. */
 export class Catalog {
+  /** Hand out own questions before the built-in ones (set from the game settings). */
+  ownFirst = false;
+
   constructor(
     public readonly questions: Question[],
     public readonly categories: CategoryInfo[],
@@ -80,8 +128,19 @@ export class Catalog {
 
   /** Takes one question; when every matching question was used already, used ones are allowed again. */
   take<T extends QuestionType>(type: T, filter?: (q: ByType<T>) => boolean): ByType<T> | null {
+    const own = this.takeOwn(type, filter);
+    if (own) return own;
     let pool = this.pool(type, filter);
     if (pool.length === 0) pool = this.pool(type, filter, true);
+    return this.draw(pool);
+  }
+
+  /** An unused own question, if own ones are wanted first and one matches. */
+  takeOwn<T extends QuestionType>(type: T, filter?: (q: ByType<T>) => boolean): ByType<T> | null {
+    return this.ownFirst ? this.draw(this.pool(type, filter).filter((q) => q.own)) : null;
+  }
+
+  private draw<T extends Question>(pool: T[]): T | null {
     if (pool.length === 0) return null;
     const q = pool[Math.floor(this.random() * pool.length)];
     this.used.add(q.id);
@@ -98,6 +157,11 @@ export class Catalog {
       ([1, 2, 3, 4, 5] as const).every((d) => this.count('mc', (q) => q.categorySlug === c.slug && q.difficulty === d, false) > 0));
   }
 
+  /** Whether this category still has an own question that was not used. */
+  hasUnusedOwn(slug: string): boolean {
+    return this.questions.some((q) => q.own && q.categorySlug === slug && !this.used.has(q.id) && !this.flagged.has(q.id));
+  }
+
   category(slug: string): CategoryInfo {
     return this.categories.find((c) => c.slug === slug) ?? { slug, name: slug, emoji: '❓' };
   }
@@ -106,6 +170,8 @@ export class Catalog {
     const questions = {} as Record<QuestionType, number>;
     const unused = {} as Record<QuestionType, number>;
     for (const t of QUESTION_TYPES) { questions[t] = this.count(t, undefined, false); unused[t] = this.count(t); }
-    return { categories: this.categories.length, questions, unused };
+    const mine = this.questions.filter((q) => q.own && !this.flagged.has(q.id));
+    const own = { total: mine.length, unused: mine.filter((q) => !this.used.has(q.id)).length };
+    return { categories: this.categories.length, questions, unused, own };
   }
 }

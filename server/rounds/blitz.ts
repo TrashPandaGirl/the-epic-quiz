@@ -21,8 +21,9 @@ const CATEGORY_SECONDS = 20;
 const MAX_DIFFICULTY = 3;
 
 function nextQuestion(s: BlitzState, ctx: RoundCtx) {
-  const fromCat = s.category ? ctx.catalog.take('mc', (q) => q.categorySlug === s.category && q.difficulty <= MAX_DIFFICULTY) : null;
-  const q = fromCat ?? ctx.catalog.take('mc', (q) => q.difficulty <= MAX_DIFFICULTY) ?? ctx.catalog.take('mc');
+  const own = ctx.catalog.takeOwn('mc', (q) => q.difficulty <= MAX_DIFFICULTY);
+  const fromCat = !own && s.category ? ctx.catalog.take('mc', (q) => q.categorySlug === s.category && q.difficulty <= MAX_DIFFICULTY) : null;
+  const q = own ?? fromCat ?? ctx.catalog.take('mc', (q) => q.difficulty <= MAX_DIFFICULTY) ?? ctx.catalog.take('mc');
   if (!q) { s.done = true; s.deadline = null; return; }
   const { options, correct } = mcOptions(q, ctx.random);
   s.q = { id: q.id, prompt: q.prompt, options, correct, category: q.category };
@@ -63,7 +64,9 @@ export const blitz: RoundModule<BlitzState, BlitzOpts> = {
       deadline: null, done: false, stage: 'category', count: opts.count, index: 0, chooser: lastPlace(ctx),
       categoryOptions: shuffle(cats, ctx.random).slice(0, 3).map((c) => c.slug), category: null, q: null, answers: {}, gained: {},
     };
-    if (s.categoryOptions.length === 0 || !s.chooser) nextQuestion(s, ctx);
+    // Enough own questions to fill the round: a category choice would have no effect, so skip it.
+    const ownFills = ctx.catalog.ownFirst && ctx.catalog.count('mc', (q) => !!q.own && q.difficulty <= MAX_DIFFICULTY) >= opts.count;
+    if (s.categoryOptions.length === 0 || !s.chooser || ownFills) nextQuestion(s, ctx);
     else s.deadline = ctx.now() + CATEGORY_SECONDS * 1000;
     return s;
   },

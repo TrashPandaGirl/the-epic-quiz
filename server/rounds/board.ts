@@ -161,7 +161,9 @@ function remaining(s: BoardState) {
 export const board: RoundModule<BoardState, BoardOpts> = {
   kind: 'board',
   create(ctx, opts) {
-    const cats = shuffle(ctx.catalog.boardCategories(), ctx.random).slice(0, opts.columns);
+    const shuffled = shuffle(ctx.catalog.boardCategories(), ctx.random);
+    const mine = (slug: string) => Number(ctx.catalog.ownFirst && ctx.catalog.hasUnusedOwn(slug));
+    const cats = shuffled.sort((a, b) => mine(b.slug) - mine(a.slug)).slice(0, opts.columns);
     const cells: Cell[][] = cats.map((cat) => Array.from({ length: ROWS }, (_, row) => {
       const q = ctx.catalog.take('mc', (q) => q.categorySlug === cat.slug && q.difficulty === row + 1)!;
       return { ...cellQuestion(q, ctx), used: false, dd: false, difficulty: row + 1, slug: cat.slug };

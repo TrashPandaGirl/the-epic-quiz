@@ -16,6 +16,7 @@ const DATA = path.resolve(ROOT, process.env.DATA_DIR ?? 'data');
 const PORT = Number(process.env.PORT ?? 3000);
 const DEV = process.argv.includes('--dev');
 const QUESTIONS_DIR = path.resolve(ROOT, process.env.QUESTIONS_DIR ?? 'questions');
+const OWN_DIR = path.resolve(ROOT, process.env.OWN_QUESTIONS_DIR ?? 'eigene-fragen');
 const SAVE = path.join(DATA, 'savegame.json');
 const FLAGGED = path.join(DATA, 'flagged.json');
 const PIN_FILE = path.join(DATA, 'host-pin.txt');
@@ -51,7 +52,7 @@ async function lanAddress(): Promise<string> {
 }
 
 // ---------- state ----------
-const { questions, categories, warnings } = loadCatalog(QUESTIONS_DIR);
+const { questions, categories, warnings } = loadCatalog(OWN_DIR, { own: true, into: loadCatalog(QUESTIONS_DIR) });
 for (const w of warnings) console.warn('⚠️ ', w);
 const saved = readJson<{ state?: GameState; used?: string[] }>(SAVE, {});
 const catalog = new Catalog(questions, categories, new Set(saved.used ?? []), new Set(readJson<string[]>(FLAGGED, [])));
@@ -212,6 +213,14 @@ if (DEV) {
   app.get(['/', '/tv', '/host', '/play'], (_req, res) => res.sendFile(path.join(dist, 'index.html')));
 }
 
+server.on('error', (err: NodeJS.ErrnoException) => {
+  if (err.code !== 'EADDRINUSE') throw err;
+  console.error(`\n⚠️  Port ${PORT} ist schon belegt – läuft das Quiz noch in einem anderen Terminal-Fenster?`);
+  console.error('   Dort mit Ctrl+C beenden und hier nochmal `npm start`.');
+  console.error(`   Oder auf einem anderen Port starten: PORT=${PORT + 1} npm start (Windows PowerShell: $env:PORT=${PORT + 1}; npm start)\n`);
+  process.exit(1);
+});
+
 server.listen(PORT, '0.0.0.0', () => {
   const s = catalog.stats();
   console.log(`\n🎉  The Epic Quiz läuft!\n`);
@@ -221,6 +230,7 @@ server.listen(PORT, '0.0.0.0', () => {
   const others = lanCandidates.map((c) => c.address).filter((a) => a !== host);
   if (others.length && !process.env.PUBLIC_HOST) console.log(`   Handys kommen nicht rein? Dieser Computer hat auch ${others.join(', ')}. Siehe README, „Falsche Adresse“.\n`);
   console.log(`   Fragen: ${questions.length} in ${s.categories} Kategorien (${Object.entries(s.questions).map(([t, n]) => `${t} ${n}`).join(', ')})`);
+  if (s.own.total) console.log(`   Davon eigene Fragen: ${s.own.total} (aus ${path.basename(OWN_DIR)}/)`);
   if (saved.state) console.log(`   Spielstand wiederhergestellt (${game.state.players.length} Spieler, Phase: ${game.state.phase}).`);
   console.log('');
   arm();

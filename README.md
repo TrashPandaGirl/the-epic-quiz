@@ -73,6 +73,10 @@ Im Ultimate-Modus zählt die erste Hälfte ×1, die zweite ×1,5, die letzte Run
 
 Eine JSON-Datei pro Kategorie in `questions/`. `npm run validate` prüft den Katalog so, wie der Server ihn lädt. Im Spiel kann der Quizmaster eine Frage melden – sie wird ersetzt und landet in `data/flagged.json`.
 
+### Eigene Fragen
+
+Eigene Fragen (über eure Clique, die Familie, die Firma …) kommen als JSON-Datei in den Ordner `eigene-fragen/`. Vorlage kopieren, ausfüllen, `npm run validate`, Server neu starten. Im Panel lässt sich „Eigene Fragen bevorzugen“ ein- und ausschalten. Schritt für Schritt: [eigene-fragen/ANLEITUNG.md](eigene-fragen/ANLEITUNG.md).
+
 ## Entwicklung
 
 ```bash
@@ -84,4 +88,4 @@ npm run typecheck
 npx tsx scripts/bots.ts <RAUMCODE> 4   # vier Bots spielen am laufenden Server mit
 ```
 
-Umgebungsvariablen: `PORT`, `HOST_PIN`, `QUESTIONS_DIR`, `DATA_DIR`, `PUBLIC_HOST` (falls die LAN-IP falsch erkannt wird).
+Umgebungsvariablen: `PORT`, `HOST_PIN`, `QUESTIONS_DIR`, `OWN_QUESTIONS_DIR`, `DATA_DIR`, `PUBLIC_HOST` (falls die LAN-IP falsch erkannt wird).

@@ -8,6 +8,7 @@ interface QBase {
   difficulty: Difficulty;
   category: string; // filled in by the loader from the file
   categorySlug: string;
+  own?: boolean; // from eigene-fragen/
 }
 export interface McQuestion extends QBase { type: 'mc'; prompt: string; answer: string; wrong: string[]; note?: string }
 export interface EstimateQuestion extends QBase { type: 'estimate'; prompt: string; answer: number; unit: string }
@@ -32,6 +33,7 @@ export interface GameSettings {
   disabled: RoundKind[]; // ultimate only: rounds left out
   order?: RoundKind[]; // ultimate only: the host's own order of rounds (ignored when shuffled; finale stays last)
   noHost?: boolean; // everyone plays: the game judges and moves on by itself
+  ownFirst?: boolean; // own questions before the built-in ones; on unless switched off
 }
 
 // ---------- Players ----------
@@ -150,7 +152,7 @@ export interface HostView extends CommonView {
   stage: HostRoundView | null;
   /** Label of the host action that 'undo' would take back, or null. */
   undo: string | null;
-  catalog: { categories: number; questions: Record<QuestionType, number>; unused: Record<QuestionType, number> };
+  catalog: { categories: number; questions: Record<QuestionType, number>; unused: Record<QuestionType, number>; own: { total: number; unused: number } };
 }
 export type AnyView = TvView | PlayerView | HostView;
 
