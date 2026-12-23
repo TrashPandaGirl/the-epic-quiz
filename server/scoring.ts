@@ -9,9 +9,9 @@ export const SCORING = {
     values: [100, 200, 300, 400, 500], // per row; multiplied by the round multiplier on screen and in payout
     readMsBase: 2500, readMsPerChar: 45, readMsMax: 9000,
     buzzSeconds: 8, rebuzzSeconds: 6, earlyBuzzLockMs: 500,
-    // Fair buzzer: after the first press, wait this long for presses still on their way, then the
-    // shortest reaction wins. A phone can claim at most buzzMaxLagMs of Wi-Fi delay.
-    buzzWindowMs: 250, buzzMaxLagMs: 500,
+    // Fair buzzer: after the first press, wait this long (plus the slowest connection, see `lag`) for presses
+    // still on their way, then the shortest reaction wins.
+    buzzWindowMs: 250,
     dailyDoubleMinMax: 500, // wager cap is max(own score, this × multiplier)
   },
   million: {
@@ -25,6 +25,9 @@ export const SCORING = {
   q1: { byHintsShown: [500, 400, 300, 200], wrong: -100, falseHintBonus: 100, hintSeconds: 10, finalSeconds: 12,
     // Once everyone has locked in, the remaining hints follow quickly; then there is a moment left to mark the false one.
     fastHintSeconds: 4, bonusSeconds: 8 },
+  // Phones measure their own time. A phone may put twice its measured delay down to the connection, within these limits.
+  // Deadlines wait for the slowest phone that can still answer, but never longer than graceMaxMs.
+  lag: { claimMinMs: 500, claimMaxMs: 1500, graceMaxMs: 1000 },
   // Everyone bets at least this share of their points, so a big lead can still be lost
   // (a third keeps leads of up to three times the runner-up's score in reach).
   finale: { wagerSeconds: 40, answerSeconds: 45, minWagerShare: 1 / 3 },

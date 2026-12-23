@@ -1,4 +1,5 @@
 import { SCORING } from '../scoring.ts';
+import { mayHaveMissed } from '../fairness.ts';
 import { type RoundModule, type RoundStateBase, type RoundCtx, fmt, playerIds, shuffle } from './round.ts';
 
 export interface Q1Opts { count: number }
@@ -9,6 +10,7 @@ export interface Q1State extends RoundStateBase {
   index: number;
   q: { id: string; hints: string[]; falseHint: number; options: string[]; correct: number; category: string } | null;
   shown: number;
+  shownAt?: number; // when the latest hint appeared
   locks: Record<string, { answer: number; falseHint: number | null; shown: number }>;
   gained: Record<string, number>;
 }
@@ -26,6 +28,7 @@ function nextQuestion(s: Q1State, ctx: RoundCtx) {
   const options = shuffle([q.answer, ...q.wrong], ctx.random);
   s.q = { id: q.id, hints: q.hints, falseHint: q.falseHint, options, correct: options.indexOf(q.answer), category: q.category };
   s.shown = 1;
+  s.shownAt = ctx.now();
   s.locks = {};
   s.gained = {};
   s.stage = 'hints';
@@ -40,6 +43,7 @@ function allLocked(s: Q1State, ctx: RoundCtx) {
 function showNext(s: Q1State, ctx: RoundCtx) {
   if (s.shown >= 4) return reveal(s, ctx);
   s.shown++;
+  s.shownAt = ctx.now();
   const [hint, last] = allLocked(s, ctx) ? [C.fastHintSeconds, C.bonusSeconds] : [C.hintSeconds, C.finalSeconds];
   s.deadline = ctx.now() + (s.shown === 4 ? last : hint) * 1000;
   ctx.fx('tick');
@@ -70,7 +74,9 @@ export const q1: RoundModule<Q1State, Q1Opts> = {
     // The answer is final, its value fixed by the hints shown so far. The false hint stays open until the reveal.
     if (a.type === 'falseHint' && pid in s.locks) { s.locks[pid].falseHint = shownHint(s, a.hint); return; }
     if (a.type !== 'q1' || pid in s.locks || !Number.isInteger(a.answer) || a.answer < 0 || a.answer > 3) return;
-    s.locks[pid] = { answer: a.answer, falseHint: shownHint(s, a.falseHint), shown: s.shown };
+    // Locked in while the next hint was still on its way to this phone: the hints it was showing count.
+    const missed = a.shown === s.shown - 1 && a.shown >= 1 && mayHaveMissed(ctx, pid, ctx.now() - (s.shownAt ?? 0));
+    s.locks[pid] = { answer: a.answer, falseHint: shownHint(s, a.falseHint), shown: missed ? s.shown - 1 : s.shown };
     ctx.fx('lock');
     if (!allLocked(s, ctx)) return;
     if (s.shown < 4) showNext(s, ctx);

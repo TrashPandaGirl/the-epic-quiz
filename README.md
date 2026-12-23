@@ -45,6 +45,31 @@ Falsch gewertet oder verklickt? Im Host-Panel **„↩ Rückgängig“** – nim
 
 Handy gesperrt, Browser neu geladen, Server abgestürzt? Einfach neu öffnen bzw. `npm start` – Spieler, Punkte und Spielstand sind gespeichert (`data/`). Neues Spiel: im Host-Panel „Lobby“.
 
+## Online spielen
+
+Das Quiz läuft weiter auf einem Laptop, die anderen spielen übers Internet mit. Dafür gibt ein Tunnel dem Laptop für den Abend eine öffentliche Adresse, zum Beispiel [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/) von Cloudflare (kostenlos, ohne Konto).
+
+1. Tunnel starten und das Fenster offen lassen. Er zeigt eine Adresse wie `https://abc-def.trycloudflare.com`:
+
+   ```bash
+   cloudflared tunnel --url http://localhost:3000
+   ```
+
+2. In einem zweiten Fenster das Quiz mit dieser Adresse starten:
+
+   ```bash
+   # Windows (PowerShell)
+   $env:PUBLIC_URL="https://abc-def.trycloudflare.com"; npm start
+   # macOS und Linux
+   PUBLIC_URL=https://abc-def.trycloudflare.com npm start
+   ```
+
+3. Den Link zum Mitspielen verschicken: `https://abc-def.trycloudflare.com/play`. Den Raumcode zeigt der Fernseher, der QR-Code enthält beides.
+4. Wer woanders sitzt, öffnet zusätzlich `https://abc-def.trycloudflare.com/tv` auf einem zweiten Gerät. Beim Board steht die Frage vor dem Buzzern nur dort. Eine Bildschirmübertragung geht auch, kommt aber verzögert an.
+5. Nebenher einen Anruf starten, denn mit Quizmaster wird laut geantwortet.
+
+**Sicherheit:** Wer die Adresse kennt, kann zuschauen und mitspielen. Das Panel bleibt durch die PIN geschützt, online hat sie acht Ziffern (steht im Terminal). Nach dem Abend den Tunnel mit `Ctrl+C` beenden. Beim nächsten Start bekommt er eine neue Adresse.
+
 ## Spielmodi & Punkte
 
 Ultimate (kurz/mittel/lang) mischt alle Runden; dazu gibt es jede Runde als Einzelmodus. Alle Punktwerte stehen in `server/scoring.ts`.
@@ -67,7 +92,13 @@ Im Ultimate-Modus zählt die erste Hälfte ×1, die zweite ×1,5, die letzte Run
 
 **Einloggen:** In jeder Runde gleich: antippen, dann unten in der Leiste bestätigen (Gold = noch offen, Grün = eingeloggt). Wer das vergisst, verliert nichts: Bei Zeitablauf zählt die Auswahl. Ausnahmen sind der heiße Stuhl (Ausstieg mit dem erreichten Betrag) und „Zehn auf einen Streich“ (Passen). Bei Tempo und beim Mitraten zählt der Tipp sofort. Bei „Ein Hinweis ist falsch“ lässt sich der falsche Hinweis auch nach dem Einloggen bis zur Auflösung markieren.
 
-**Fairer Buzzer:** Jedes Handy misst selbst die Zeit von Grün bis zum Druck. Nach dem ersten Druck wartet der Server 0,25 s auf Nachzügler, dann gewinnt die kürzeste Reaktion – langsames WLAN kostet also kaum etwas. Der Fernseher zeigt die Zeiten.
+**Faire Zeiten:** Jedes Handy misst selbst, eine langsame Leitung kostet also kaum etwas, auch online:
+
+- **Buzzer, Tempo und Auswahlfrage:** Es zählt die Zeit am Handy, vom Erscheinen bis zum Tippen. Beim Buzzer wartet der Server kurz auf Nachzügler, dann gewinnt die kürzeste Reaktion.
+- **Ein Hinweis ist falsch:** Es zählen die Hinweise, die am Handy zu sehen waren.
+- **Countdowns:** Der Server wartet am Ende auf das langsamste Handy, das noch antworten kann (höchstens 1 s).
+
+Der Server misst dafür laufend die Verzögerung jedes Handys und rechnet höchstens 1,5 s an, damit niemand schummeln kann. Die Grenzen stehen in `server/scoring.ts` unter `lag`.
 
 ## Fragen
 
@@ -88,4 +119,4 @@ npm run typecheck
 npx tsx scripts/bots.ts <RAUMCODE> 4   # vier Bots spielen am laufenden Server mit
 ```
 
-Umgebungsvariablen: `PORT`, `HOST_PIN`, `QUESTIONS_DIR`, `OWN_QUESTIONS_DIR`, `DATA_DIR`, `PUBLIC_HOST` (falls die LAN-IP falsch erkannt wird).
+Umgebungsvariablen: `PORT`, `HOST_PIN`, `QUESTIONS_DIR`, `OWN_QUESTIONS_DIR`, `DATA_DIR`, `PUBLIC_HOST` (falls die LAN-IP falsch erkannt wird), `PUBLIC_URL` (öffentliche Adresse beim Online-Spielen).

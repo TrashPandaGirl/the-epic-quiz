@@ -9,6 +9,7 @@ import QRCode from 'qrcode';
 import { Server, type Socket } from 'socket.io';
 import type { HostAction, PlayerAction } from '../shared/types.ts';
 import { Game, type GameState } from './game.ts';
+import { clientAddress, parsePublicUrl } from './online.ts';
 import { Catalog, loadCatalog } from './questions.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -19,7 +20,15 @@ const QUESTIONS_DIR = path.resolve(ROOT, process.env.QUESTIONS_DIR ?? 'questions
 const OWN_DIR = path.resolve(ROOT, process.env.OWN_QUESTIONS_DIR ?? 'eigene-fragen');
 const SAVE = path.join(DATA, 'savegame.json');
 const FLAGGED = path.join(DATA, 'flagged.json');
-const PIN_FILE = path.join(DATA, 'host-pin.txt');
+/** Set when a tunnel makes the quiz reachable from the internet. */
+const PUBLIC_URL = process.env.PUBLIC_URL ? parsePublicUrl(process.env.PUBLIC_URL) : null;
+if (process.env.PUBLIC_URL && !PUBLIC_URL) {
+  console.error(`⚠️  PUBLIC_URL ist keine Web-Adresse: „${process.env.PUBLIC_URL}“. Richtig wäre z. B. https://abc.trycloudflare.com`);
+  process.exit(1);
+}
+// The whole internet can try to guess the PIN then, so it gets its own, longer one.
+const PIN_LENGTH = PUBLIC_URL ? 8 : 4;
+const PIN_FILE = path.join(DATA, PUBLIC_URL ? 'host-pin-online.txt' : 'host-pin.txt');
 
 fs.mkdirSync(DATA, { recursive: true });
 
@@ -58,7 +67,7 @@ const saved = readJson<{ state?: GameState; used?: string[] }>(SAVE, {});
 const catalog = new Catalog(questions, categories, new Set(saved.used ?? []), new Set(readJson<string[]>(FLAGGED, [])));
 
 let pin = process.env.HOST_PIN ?? (fs.existsSync(PIN_FILE) ? fs.readFileSync(PIN_FILE, 'utf8').trim() : '');
-if (!/^\d{4,8}$/.test(pin)) { pin = String(randomInt(1000, 10000)); fs.writeFileSync(PIN_FILE, pin); }
+if (!/^\d{4,8}$/.test(pin)) { pin = String(randomInt(10 ** (PIN_LENGTH - 1), 10 ** PIN_LENGTH)); fs.writeFileSync(PIN_FILE, pin); }
 
 const io = new Server({ cors: { origin: false } });
 const game = new Game({ catalog, fx: (sound) => io.to('tv').emit('fx', { sound }) }, saved.state);
@@ -68,7 +77,7 @@ const baseUrl = `http://${host}:${PORT}`;
 let qrFor = '';
 let qr = '';
 async function joinInfo() {
-  const joinUrl = `${baseUrl}/play?room=${game.state.roomCode}`;
+  const joinUrl = `${PUBLIC_URL ?? baseUrl}/play?room=${game.state.roomCode}`;
   if (qrFor !== joinUrl) { qr = await QRCode.toDataURL(joinUrl, { margin: 1, width: 480, color: { dark: '#0b0b2b', light: '#ffffff' } }); qrFor = joinUrl; }
   return { joinUrl, qr };
 }
@@ -146,8 +155,24 @@ function pinFailed(ip: string) {
   pinFails.set(ip, { n, until: Date.now() + PIN_LOCK_MS });
 }
 
+// ---------- delay of every phone ----------
+const LAG_EVERY_MS = 3000;
+const LAG_SAMPLES = 5;
+/** Asks the phone for a sign of life and remembers the slowest of the last answers. */
+function measureLag(socket: Socket) {
+  const w = who(socket);
+  if (w.role !== 'player') return;
+  const sent = performance.now();
+  socket.timeout(LAG_EVERY_MS).emit('lag', (err: Error | null) => {
+    if (err) return; // asleep or gone
+    const samples: number[] = (socket.data.lag = [...(socket.data.lag ?? []), performance.now() - sent].slice(-LAG_SAMPLES));
+    game.lag.set(w.pid, Math.max(...samples));
+  });
+}
+setInterval(() => { for (const s of io.sockets.sockets.values()) measureLag(s); }, LAG_EVERY_MS).unref();
+
 io.on('connection', (socket) => {
-  const ip = socket.handshake.address;
+  const ip = clientAddress(socket.handshake.address, socket.handshake.headers['x-forwarded-for']);
   socket.on('hello', safe('hello', (msg: { role: string; token?: string; pin?: string }) => {
     if (!msg || typeof msg !== 'object') return;
     if (msg.role === 'tv') { socket.data.who = { role: 'tv' }; socket.join('tv'); }
@@ -162,6 +187,7 @@ io.on('connection', (socket) => {
       if (!p) { socket.emit('need-join', { roomCode: game.state.roomCode }); return; }
       socket.data.who = { role: 'player', pid: p.id };
       socket.emit('joined', { token: p.token });
+      measureLag(socket);
     }
     changed();
   }));
@@ -172,6 +198,7 @@ io.on('connection', (socket) => {
     const p = game.join(String(msg.name ?? ''), String(msg.emoji ?? ''));
     socket.data.who = { role: 'player', pid: p.id };
     socket.emit('joined', { token: p.token });
+    measureLag(socket);
     changed();
   }));
 
@@ -227,8 +254,14 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(`   📺  Fernseher:   ${baseUrl}/tv`);
   console.log(`   🎙️   Quizmaster:  ${baseUrl}/host   (PIN: ${pin})`);
   console.log(`   📱  Spieler:     QR-Code am Fernseher scannen (Raumcode ${game.state.roomCode})\n`);
+  if (PUBLIC_URL) {
+    console.log(`   🌍  Online:      ${PUBLIC_URL}/play zum Mitspielen, ${PUBLIC_URL}/tv als Fernseher für alle, die woanders sitzen`);
+    console.log('       Wer die Adresse kennt, kommt aufs Quiz. Nach dem Abend den Tunnel beenden.');
+    if (pin.length < PIN_LENGTH) console.log(`   ⚠️  Die HOST_PIN ist kurz. Online besser ${PIN_LENGTH} Ziffern nehmen oder HOST_PIN weglassen.`);
+    console.log('');
+  }
   const others = lanCandidates.map((c) => c.address).filter((a) => a !== host);
-  if (others.length && !process.env.PUBLIC_HOST) console.log(`   Handys kommen nicht rein? Dieser Computer hat auch ${others.join(', ')}. Siehe README, „Falsche Adresse“.\n`);
+  if (others.length && !process.env.PUBLIC_HOST && !PUBLIC_URL) console.log(`   Handys kommen nicht rein? Dieser Computer hat auch ${others.join(', ')}. Siehe README, „Falsche Adresse“.\n`);
   console.log(`   Fragen: ${questions.length} in ${s.categories} Kategorien (${Object.entries(s.questions).map(([t, n]) => `${t} ${n}`).join(', ')})`);
   if (s.own.total) console.log(`   Davon eigene Fragen: ${s.own.total} (aus ${path.basename(OWN_DIR)}/)`);
   if (saved.state) console.log(`   Spielstand wiederhergestellt (${game.state.players.length} Spieler, Phase: ${game.state.phase}).`);

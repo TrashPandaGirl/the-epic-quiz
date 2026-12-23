@@ -23,6 +23,18 @@ function useAutoLock(deadline: number | null, lock: (() => void) | null) {
   }, [deadline]);
 }
 
+/** Time since this control appeared on this phone, without pauses. The phone measures, so its connection costs nothing. */
+function useStopwatch(running: boolean): () => number {
+  const watch = useRef({ sum: 0, since: null as number | null });
+  const read = () => watch.current.sum + (watch.current.since === null ? 0 : performance.now() - watch.current.since);
+  useLayoutEffect(() => {
+    if (!running) return;
+    watch.current.since = performance.now();
+    return () => { watch.current = { sum: read(), since: null }; };
+  }, [running]);
+  return read;
+}
+
 /**
  * The one place where every round confirms: always at the bottom of the phone, always the same three states –
  * nothing picked (`hint`), picked but not sent (big white button), sent (`done`, with a tick).
@@ -52,7 +64,8 @@ function Head({ title, prompt }: { title: string; prompt?: string }) {
 function Choice({ c, act, deadline }: C<'choice'>) {
   const [sel, setSel] = useState<number | null>(null);
   const category = c.act === 'category';
-  const submit = (i: number) => act(category ? { type: 'category', index: i } : { type: 'choose', index: i });
+  const reaction = useStopwatch(deadline !== null);
+  const submit = (i: number) => act(category ? { type: 'category', index: i } : { type: 'choose', index: i, reaction: reaction() });
   const sent = c.selected ?? null;
   const shown = sent ?? sel;
   const pending = !c.live && !c.locked && sel !== null;
@@ -173,7 +186,8 @@ function Buzzer({ c, act }: C<'buzzer'>) {
 function Order({ c, act, deadline }: C<'order'>) {
   const [picked, setPicked] = useState<number[]>([]);
   const complete = picked.length === 4;
-  const send = () => act({ type: 'order', order: picked });
+  const reaction = useStopwatch(deadline !== null);
+  const send = () => act({ type: 'order', order: picked, reaction: reaction() });
   useAutoLock(deadline, complete && !c.submitted ? send : null);
   if (c.submitted) return <><Head title={c.title} /><div className="phone-wait">Die Auflösung kommt am Fernseher.</div><LockBar deadline={deadline} hint="" done="Reihenfolge abgegeben" /></>;
   const toggle = (i: number) => setPicked((p) => (p.includes(i) ? p.filter((x) => x !== i) : [...p, i]));
@@ -315,7 +329,7 @@ function Q1({ c, act, deadline }: C<'q1'>) {
   // The answer is locked in once; the false hint can be marked or changed until the reveal.
   const falseHint = sent ? sent.falseHint : draftHint;
   const mark = (i: number) => { const hint = falseHint === i ? null : i; if (sent) act({ type: 'falseHint', hint }); else setDraftHint(hint); };
-  const send = () => { if (answer !== null) act({ type: 'q1', answer, falseHint: draftHint }); };
+  const send = () => { if (answer !== null) act({ type: 'q1', answer, falseHint: draftHint, shown: c.hints.length }); };
   useAutoLock(c.last ? deadline : null, answer !== null && !sent ? send : null); // earlier deadlines only show the next hint
   return (
     <>

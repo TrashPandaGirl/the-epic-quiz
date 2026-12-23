@@ -343,7 +343,8 @@ body[data-route='tv'] { font-size: min(1.25vw, 2.222vh); overflow: hidden; }
 .join { width: calc(var(--join) - 4.4em); display: grid; gap: 0.7em; }
 .join img { width: 88%; display: block; mix-blend-mode: multiply; }
 .join p { margin: 0; font-size: 1.15em; font-weight: 600; line-height: 1.35; }
-.join-url { font-size: min(2em, calc(31em / var(--len))); white-space: nowrap; }
+/* One line as large as fits; long tunnel addresses stay readable and wrap instead. */
+.join-url { font-size: clamp(1.1em, calc(31em / var(--len)), 2em); line-height: 1.2; overflow-wrap: anywhere; }
 .join .join-code { display: flex; align-items: baseline; gap: 0.6em; font-size: 1.5em; font-weight: 700; }
 .join-code b { font-size: 2.4em; line-height: 1; letter-spacing: 0.06em; }
 .join .join-host { font-size: 1em; }

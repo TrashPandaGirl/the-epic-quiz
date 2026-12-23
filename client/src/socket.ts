@@ -31,6 +31,7 @@ export function useConn<V extends AnyView>(hello: () => Record<string, unknown> 
     socket.on('connect', () => { setConnected(true); sayHello(); });
     socket.on('disconnect', () => setConnected(false));
     socket.on('view', (v: V) => { offset = v.serverNow - Date.now(); setView(v); });
+    socket.on('lag', (answer: () => void) => answer()); // the server measures this phone's delay
     socket.on('fx', (e: FxEvent) => ref.current.onFx?.(e));
     for (const ev of ['auth', 'joined', 'need-join', 'join-error']) socket.on(ev, (m) => ref.current.handlers[ev]?.(m));
     return () => { socket.removeAllListeners(); socket.disconnect(); };

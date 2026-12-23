@@ -1,4 +1,5 @@
 import { SCORING, boardReadMs } from '../scoring.ts';
+import { deviceTime } from '../fairness.ts';
 import type { CategoryInfo } from '../questions.ts';
 import type { McQuestion } from '../../shared/types.ts';
 import { LETTERS, type RoundModule, type RoundStateBase, type RoundCtx, fmt, lastPlace, mcOptions, pick, playerIds, shuffle } from './round.ts';
@@ -54,7 +55,7 @@ function openBuzzer(s: BoardState, seconds: number, ctx: RoundCtx) {
 
 /** The phone measures the reaction itself, so a slow connection costs nothing; the server only keeps it plausible. */
 function pressBuzzer(s: BoardState, pid: string, reaction: unknown, ctx: RoundCtx) {
-  const { earlyBuzzLockMs, buzzWindowMs, buzzMaxLagMs } = SCORING.board;
+  const { earlyBuzzLockMs, buzzWindowMs } = SCORING.board;
   const opened = s.openedAt ?? ctx.now();
   const buzzes = (s.buzzes ??= []);
   if (buzzes.some((b) => b.pid === pid)) return;
@@ -62,9 +63,7 @@ function pressBuzzer(s: BoardState, pid: string, reaction: unknown, ctx: RoundCt
     s.lockedUntil[pid] = opened + earlyBuzzLockMs;
     return;
   }
-  const elapsed = ctx.now() - opened;
-  const claimed = typeof reaction === 'number' && Number.isFinite(reaction) ? reaction : elapsed;
-  const ms = Math.round(Math.min(elapsed, Math.max(claimed, elapsed - buzzMaxLagMs, 0)));
+  const ms = deviceTime(ctx, pid, ctx.now() - opened, reaction);
   if (opened + ms < (s.lockedUntil[pid] ?? 0)) return;
   buzzes.push({ pid, ms });
   if (buzzes.length === 1) { s.deadline = ctx.now() + buzzWindowMs; ctx.fx('buzz'); }

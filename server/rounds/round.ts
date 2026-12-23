@@ -18,6 +18,8 @@ export interface RoundCtx {
   ranking(): PlayerInfo[];
   score(pid: string): number;
   name(pid: string): string;
+  /** Measured delay (there and back) of this player's phone in ms, 0 when unknown. */
+  lag(pid: string): number;
   /** Adds base × multiplier points (or exactly `base` when raw). Returns the applied delta. */
   award(pid: string, base: number, opts?: { raw?: boolean }): number;
   fx(sound: FxEvent['sound']): void;

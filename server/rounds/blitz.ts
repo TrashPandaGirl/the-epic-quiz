@@ -1,4 +1,5 @@
 import { SCORING, blitzPoints } from '../scoring.ts';
+import { deviceTime } from '../fairness.ts';
 import { type RoundModule, type RoundStateBase, type RoundCtx, LETTERS, fmt, lastPlace, mcOptions, playerIds, shuffle } from './round.ts';
 
 export interface BlitzOpts { count: number }
@@ -75,7 +76,9 @@ export const blitz: RoundModule<BlitzState, BlitzOpts> = {
       const slug = s.categoryOptions[a.index];
       if (slug) chooseCategory(s, slug, ctx);
     } else if (s.stage === 'question' && a.type === 'choose' && !(pid in s.answers) && s.q && a.index >= 0 && a.index < s.q.options.length) {
-      s.answers[pid] = { choice: a.index, msLeft: Math.max(0, (s.deadline ?? 0) - ctx.now()) };
+      const total = SCORING.blitz.seconds * 1000;
+      const elapsed = total - ((s.deadline ?? 0) - ctx.now()); // from the deadline, because a pause moves it
+      s.answers[pid] = { choice: a.index, msLeft: Math.max(0, total - deviceTime(ctx, pid, elapsed, a.reaction)) };
       ctx.fx('lock');
       if (playerIds(ctx).every((id) => id in s.answers)) reveal(s, ctx);
     }

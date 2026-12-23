@@ -49,14 +49,15 @@ export interface PlayerInfo {
 export interface AwardFx { id: number; pid: string; delta: number; at: number }
 
 // ---------- Actions (client -> server) ----------
+/** `reaction`: ms on this phone's own clock since the question appeared, so a slow connection costs nothing. */
 export type PlayerAction =
-  | { type: 'choose'; index: number }
+  | { type: 'choose'; index: number; reaction?: number }
   | { type: 'number'; value: number }
   | { type: 'text'; value: string }
   /** `reaction`: ms between green on this phone and the press; null = pressed before this phone turned green. */
   | { type: 'buzz'; reaction?: number | null }
   | { type: 'wager'; value: number }
-  | { type: 'order'; order: number[] }
+  | { type: 'order'; order: number[]; reaction?: number }
   | { type: 'cell'; col: number; row: number }
   | { type: 'category'; index: number }
   | { type: 'joker'; joker: 'fifty' | 'audience' | 'phone'; friend?: string }
@@ -64,7 +65,8 @@ export type PlayerAction =
   | { type: 'quit' }
   | { type: 'pass' }
   | { type: 'smart10'; item: number; answer: boolean | string | number }
-  | { type: 'q1'; answer: number; falseHint: number | null }
+  /** `shown`: how many hints this phone was showing. */
+  | { type: 'q1'; answer: number; falseHint: number | null; shown?: number }
   /** Q1: mark (or clear) the false hint after the answer is locked in. */
   | { type: 'falseHint'; hint: number | null };
 

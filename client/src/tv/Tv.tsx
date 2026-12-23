@@ -69,7 +69,7 @@ function Lobby({ v, audio }: { v: TvView; audio: boolean }) {
         <p>Code mit der Handy-Kamera scannen oder im Browser öffnen:</p>
         <b className="join-url" style={{ '--len': host.length + 5 } as React.CSSProperties}>{host}/play</b>
         <p className="join-code">Raum <b className="display">{v.roomCode}</b></p>
-        <p className="join-host">Spiel einrichten und starten: <b>{host}/host</b><br />Die PIN steht im Terminal.</p>
+        <p className="join-host">Spiel einrichten und starten: {host.length > 30 ? <>gleiche Adresse mit <b>/host</b></> : <b>{host}/host</b>}<br />Die PIN steht im Terminal.</p>
         {!audio && <p className="sound-hint">🔇 Ton ist aus: einmal klicken oder OK auf der Fernbedienung drücken</p>}
       </section>
       <section className="wall">

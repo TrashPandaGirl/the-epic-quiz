@@ -5,6 +5,7 @@ import type {
 import type { Catalog } from './questions.ts';
 import { buildPlan, type RoundSpec } from './plan.ts';
 import { SCORING } from './scoring.ts';
+import { canStillAct } from './fairness.ts';
 import { ROUND_INFO, type RoundCtx, type RoundModule, type RoundStateBase } from './rounds/round.ts';
 import { blitz } from './rounds/blitz.ts';
 import { estimate } from './rounds/estimate.ts';
@@ -75,6 +76,8 @@ export interface GameDeps {
 export class Game {
   state: GameState;
   connected = new Set<string>();
+  /** Measured delay (there and back) per player in ms; kept up to date by the server. */
+  readonly lag = new Map<string, number>();
   readonly catalog: Catalog;
   readonly now: () => number;
   readonly random: () => number;
@@ -139,6 +142,7 @@ export class Game {
       ranking: () => g.ranking(),
       score: (pid) => g.player(pid)?.score ?? 0,
       name: (pid) => g.player(pid)?.name ?? '?',
+      lag: (pid) => g.lag.get(pid) ?? 0,
       award(pid, base, opts) {
         const p = g.player(pid);
         if (!p) return 0;
@@ -159,7 +163,17 @@ export class Game {
   /** The time the engine should call tick(); null while paused or nothing is timed. */
   deadline(): number | null {
     if (this.state.pausedAt !== null) return null;
-    return this.state.round?.deadline ?? this.state.auto?.at ?? null;
+    const round = this.state.round;
+    if (round && round.deadline !== null) return round.deadline + this.grace(round);
+    return this.state.auto?.at ?? null;
+  }
+
+  /** Answers sent just in time may still be on their way: wait for the slowest phone that can still act. */
+  private grace(round: RoundStateBase): number {
+    if (this.lag.size === 0) return 0;
+    const ctx = this.ctx();
+    const waiting = this.state.players.filter((p) => this.connected.has(p.id) && this.lag.get(p.id) && canStillAct(this.module!.player(round, p.id, ctx)));
+    return Math.min(SCORING.lag.graceMaxMs, Math.max(0, ...waiting.map((p) => this.lag.get(p.id)!)));
   }
 
   tick() {

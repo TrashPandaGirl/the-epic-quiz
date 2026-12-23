@@ -1,5 +1,6 @@
 import type { Stakes } from '../../shared/types.ts';
 import { SCORING, millionBank, millionSafeAmount } from '../scoring.ts';
+import { deviceTime } from '../fairness.ts';
 import { type RoundModule, type RoundStateBase, type RoundCtx, LETTERS, fmt, mcOptions, playerIds, shuffle } from './round.ts';
 
 export interface MillionOpts { seats: number | 'all' }
@@ -14,7 +15,6 @@ export interface MillionState extends RoundStateBase {
   // fastest finger
   ff: { id: string; prompt: string; items: string[]; shown: number[] } | null; // shown[i] = index into items (items = correct order)
   ffAnswers: Record<string, { order: number[]; ms: number }>;
-  ffStart: number;
   hot: string | null;
   // ladder
   level: number; // number of correctly answered questions
@@ -25,6 +25,7 @@ export interface MillionState extends RoundStateBase {
   friend: string | null;
   friendAnswer: number | null;
   lockedChoice: number | null;
+  lockedAt?: number;
   playAlong: Record<string, number>;
   playAlongGained: Record<string, number>;
   outcome: { pid: string; amount: number; reason: 'won' | 'wrong' | 'quit' } | null;
@@ -51,7 +52,6 @@ function startFastest(s: MillionState, ctx: RoundCtx) {
   }
   s.ff = { id: q.id, prompt: q.prompt, items: q.items, shown: shuffle([0, 1, 2, 3], ctx.random) };
   s.stage = 'fastest';
-  s.ffStart = ctx.now();
   s.deadline = ctx.now() + M.fastestSeconds * 1000;
   ctx.fx('whoosh');
 }
@@ -170,7 +170,7 @@ export const million: RoundModule<MillionState, MillionOpts> = {
     const n = playerIds(ctx).length;
     const s: MillionState = {
       deadline: null, done: false, stage: 'fastest', seatsTotal: opts.seats === 'all' ? n : Math.min(opts.seats, n), seatsPlayed: 0, sat: [],
-      ff: null, ffAnswers: {}, ffStart: 0, hot: null, level: 0, q: null, removed: [],
+      ff: null, ffAnswers: {}, hot: null, level: 0, q: null, removed: [],
       jokers: { fifty: true, audience: true, phone: true }, audience: {}, friend: null, friendAnswer: null, lockedChoice: null,
       playAlong: {}, playAlongGained: {}, outcome: null,
     };
@@ -181,7 +181,8 @@ export const million: RoundModule<MillionState, MillionOpts> = {
     const isHot = pid === s.hot;
     if (s.stage === 'fastest' && a.type === 'order' && eligibleForSeat(s, ctx).includes(pid) && !(pid in s.ffAnswers)) {
       if (!Array.isArray(a.order) || a.order.length !== 4 || [...a.order].sort().join() !== '0,1,2,3' || !a.order.every(Number.isInteger)) return;
-      s.ffAnswers[pid] = { order: a.order, ms: ctx.now() - s.ffStart };
+      const elapsed = M.fastestSeconds * 1000 - ((s.deadline ?? 0) - ctx.now()); // from the deadline, because a pause moves it
+      s.ffAnswers[pid] = { order: a.order, ms: deviceTime(ctx, pid, elapsed, a.reaction) };
       ctx.fx('lock');
       if (eligibleForSeat(s, ctx).every((id) => id in s.ffAnswers)) finishFastest(s, ctx);
       return;
@@ -189,6 +190,7 @@ export const million: RoundModule<MillionState, MillionOpts> = {
     if (s.stage === 'question' && isHot) {
       if (a.type === 'lock' && a.index >= 0 && a.index < 4 && !s.removed.includes(a.index)) {
         s.lockedChoice = a.index;
+        s.lockedAt = ctx.now();
         s.stage = 'locked';
         s.deadline = null;
         ctx.fx('lock');
@@ -223,8 +225,8 @@ export const million: RoundModule<MillionState, MillionOpts> = {
       } else if (s.stage === 'phone' && pid === s.friend) {
         s.friendAnswer = a.index;
         toQuestion(s, ctx);
-      } else if (s.stage === 'question' || s.stage === 'phone') {
-        // play along: secret tip, changeable until the hot seat locks in
+      } else if (s.stage === 'question' || s.stage === 'phone' || (s.stage === 'locked' && ctx.now() - (s.lockedAt ?? 0) < ctx.lag(pid))) {
+        // play along: secret tip, changeable until the hot seat locks in (tips already on their way still count)
         s.playAlong[pid] = a.index;
       }
     }

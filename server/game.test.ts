@@ -668,7 +668,7 @@ describe('ohne Quizmaster', () => {
 });
 
 describe('fairer Buzzer', () => {
-  const { buzzWindowMs, buzzMaxLagMs, earlyBuzzLockMs, rebuzzSeconds } = SCORING.board;
+  const { buzzWindowMs, earlyBuzzLockMs, rebuzzSeconds } = SCORING.board;
   function green(n = 3) {
     const c = setup(n, 'board');
     c.game.connected = new Set(c.ids);
@@ -735,7 +735,7 @@ describe('fairer Buzzer', () => {
     const c = green();
     c.open();
     c.advance(2000); c.buzz(0, -50);
-    expect(c.r().buzzes[0].ms).toBe(2000 - buzzMaxLagMs);
+    expect(c.r().buzzes[0].ms).toBe(2000 - SCORING.lag.claimMinMs);
   });
   it('winner kicked during the window: next one gets it', () => {
     const c = green();
@@ -744,6 +744,100 @@ describe('fairer Buzzer', () => {
     c.game.hostAction({ type: 'kick', pid: c.ids[0] });
     c.advance(buzzWindowMs);
     expect(c.r().buzzed).toBe(c.ids[1]);
+  });
+});
+
+describe('faire Zeiten bei langsamer Leitung', () => {
+  const L = SCORING.lag;
+  /** Player 0 is far away: 600 ms there and back. */
+  function far(mode: GameMode, n = 2) {
+    const c = setup(n, mode);
+    c.game.connected = new Set(c.ids);
+    c.ids.forEach((id, i) => c.game.lag.set(id, i === 0 ? 600 : 0));
+    return c;
+  }
+
+  it('Tempo: same reaction, same points, no matter when the answer arrives', () => {
+    const c = far('blitz');
+    c.game.playerAction(c.r().chooser, { type: 'category', index: 0 });
+    const index = c.r().q.correct;
+    c.advance(3000); c.game.playerAction(c.ids[1], { type: 'choose', index, reaction: 3000 });
+    c.advance(600); c.game.playerAction(c.ids[0], { type: 'choose', index, reaction: 3000 });
+    expect(c.score(c.ids[0])).toBe(blitzPoints(9000, 12000));
+    expect(c.score(c.ids[0])).toBe(c.score(c.ids[1]));
+  });
+  it('Tempo: an answer sent in the last moment is waited for, but not forever', () => {
+    const c = far('blitz');
+    c.game.playerAction(c.r().chooser, { type: 'category', index: 0 });
+    c.advance(12_000);
+    expect(c.r().stage).toBe('question');
+    c.advance(500); c.game.playerAction(c.ids[0], { type: 'choose', index: c.r().q.correct, reaction: 11_900 });
+    expect(c.score(c.ids[0])).toBe(0);
+    c.advance(100); // nobody left to wait for
+    expect(c.r().stage).toBe('reveal');
+    expect(c.score(c.ids[0])).toBe(101);
+    c.game.lag.set(c.ids[0], 60_000);
+    c.advance(SCORING.revealSeconds * 1000);
+    c.advance(12_000 + L.graceMaxMs);
+    expect(c.r().stage).toBe('reveal');
+  });
+  it('a pause does not count, and nobody can claim more than the connection explains', () => {
+    const c = far('blitz');
+    c.game.playerAction(c.r().chooser, { type: 'category', index: 0 });
+    c.advance(1000);
+    c.game.hostAction({ type: 'pause' }); c.advance(60_000); c.game.hostAction({ type: 'resume' });
+    c.advance(4000);
+    c.game.playerAction(c.ids[0], { type: 'choose', index: 0, reaction: 1 });
+    c.game.playerAction(c.ids[1], { type: 'choose', index: 0, reaction: NaN });
+    expect(12_000 - c.r().answers[c.ids[0]].msLeft).toBe(5000 - 1200); // twice the measured delay
+    expect(12_000 - c.r().answers[c.ids[1]].msLeft).toBe(5000);
+  });
+  it('Auswahlfrage: whoever sorted faster gets the seat, even when it arrives later', () => {
+    const c = far('million');
+    const order = [0, 1, 2, 3].map((pos) => c.r().ff.shown.indexOf(pos));
+    c.advance(5000); c.game.playerAction(c.ids[1], { type: 'order', order, reaction: 4990 });
+    c.advance(400); c.game.playerAction(c.ids[0], { type: 'order', order, reaction: 4800 });
+    expect(c.r().hot).toBe(c.ids[0]);
+    expect(c.r().ffAnswers[c.ids[0]].ms).toBe(4800);
+  });
+  it('Mitraten: a tip on its way when the hot seat locks in still counts, a late one does not', () => {
+    const c = far('million', 3);
+    c.game.hostAction({ type: 'next' });
+    const hot = c.ids[1];
+    c.r().hot = hot;
+    c.game.hostAction({ type: 'next' });
+    c.game.playerAction(hot, { type: 'lock', index: c.r().q.correct });
+    c.advance(300);
+    c.game.playerAction(c.ids[0], { type: 'choose', index: 1 });
+    c.game.playerAction(c.ids[2], { type: 'choose', index: 1 });
+    expect(c.r().playAlong).toEqual({ [c.ids[0]]: 1 });
+    c.advance(400); c.game.playerAction(c.ids[0], { type: 'choose', index: 2 });
+    expect(c.r().playAlong).toEqual({ [c.ids[0]]: 1 });
+  });
+  it('Q1: the hints this phone was showing decide', () => {
+    const lock = (wait: number, shown: unknown) => {
+      const c = far('q1');
+      c.game.hostAction({ type: 'next' }); // second hint
+      c.advance(wait);
+      c.game.playerAction(c.ids[0], { type: 'q1', answer: 0, falseHint: null, shown } as any);
+      return c.r().locks[c.ids[0]].shown;
+    };
+    expect(lock(500, 1)).toBe(1);
+    expect(lock(500, 2)).toBe(2);
+    expect(lock(3000, 1)).toBe(2); // it must have seen the second hint by now
+    for (const bad of [undefined, 0, -1, '1', NaN]) expect(lock(500, bad)).toBe(2);
+  });
+  it('Buzzer: the window waits for the slow phone', () => {
+    const c = far('board', 3);
+    c.game.playerAction(c.r().chooser, { type: 'cell', col: 0, row: c.r().cells[0][0].dd ? 1 : 0 });
+    c.advance(c.r().deadline - c.now());
+    expect(c.r().stage).toBe('open'); // nobody can press yet, so nothing to wait for
+    c.advance(400); c.game.playerAction(c.ids[1], { type: 'buzz', reaction: 400 });
+    c.advance(550);
+    expect(c.r().stage).toBe('open');
+    c.game.playerAction(c.ids[0], { type: 'buzz', reaction: 350 });
+    c.advance(SCORING.board.buzzWindowMs);
+    expect(c.r().buzzed).toBe(c.ids[0]);
   });
 });
 
