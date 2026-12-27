@@ -1,5 +1,9 @@
 # Eigene Fragen ins Quiz bringen
 
+**Am einfachsten geht es im Panel:** in der Lobby unter „Eigene Fragen“ auf „Frage schreiben“ tippen. Auswahlfragen, Schätzfragen, Reihenfolgen und falsche Hinweise sind dort sofort im Spiel, ohne Datei und ohne Neustart. Sie landen in `aus-dem-panel.json` in diesem Ordner.
+
+Der Rest dieser Anleitung ist für Dateien von Hand: für viele Fragen auf einmal, für eigene Kategorien und für „Zehn auf einen Streich“.
+
 ## In fünf Schritten
 
 1. In diesem Ordner die Datei `_vorlage.json` kopieren.
@@ -63,4 +67,4 @@ Beim Einrichten im Panel gibt es **„Eigene Fragen bevorzugen“** (standardmä
 
 Jede Frage kommt erst wieder, wenn die passenden anderen verbraucht sind („zurücksetzen“ im Panel fängt von vorne an).
 
-**Tipp:** Wer die Fragen geschrieben hat, kennt die Lösungen. Am besten moderiert diese Person als Quizmaster.
+**Tipp:** Wer die Fragen geschrieben hat, kennt die Lösungen. Auch die Liste im Panel zeigt sie. Am besten moderiert diese Person als Quizmaster.

@@ -83,7 +83,7 @@ function nextTurn(s: Smart10State, ctx: RoundCtx, first = false) {
 function endQuestion(s: Smart10State, ctx: RoundCtx) {
   ctx.show();
   for (const pid of s.order) {
-    if (s.status[pid] !== 'out' && s.chips[pid] > 0) s.banked[pid] = ctx.award(pid, s.chips[pid] * SCORING.smart10.chip);
+    if (s.status[pid] !== 'out' && s.chips[pid] > 0) s.banked[pid] = ctx.award(pid, s.chips[pid] * ctx.points.chip);
   }
   s.stage = 'question-end';
   s.turn = null;

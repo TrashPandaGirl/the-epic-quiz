@@ -21,11 +21,13 @@ function Join({ room, error, joining, onJoin }: { room: string; error: string; j
   const [emoji, setEmoji] = useState(storage.get('eq-emoji') ?? EMOJIS[Math.floor(Math.random() * EMOJIS.length)]);
   const [code, setCode] = useState(room);
   const ok = name.trim().length > 0 && code.trim().length === 4;
+  const go = () => { if (!ok || joining) return; storage.set('eq-name', name); storage.set('eq-emoji', emoji); onJoin(name.trim(), emoji, code.trim()); };
+  const onEnter = (e: React.KeyboardEvent) => { if (e.key === 'Enter') go(); };
   return (
     <main className="phone">
       <h1 className="phone-show" style={{ '--len': 10 } as React.CSSProperties}>Mitspielen</h1>
       <label className="phone-label" htmlFor="name">Dein Name</label>
-      <input id="name" className="field" maxLength={16} autoComplete="nickname" value={name} onChange={(e) => setName(e.target.value)} placeholder="z. B. Toni" />
+      <input id="name" className="field" maxLength={16} autoComplete="nickname" value={name} enterKeyHint="go" onKeyDown={onEnter} onChange={(e) => setName(e.target.value)} placeholder="z. B. Toni" />
       <div className="phone-label">Dein Zeichen</div>
       <div className="emoji-grid">
         {EMOJIS.map((e) => <button key={e} className={e === emoji ? 'sel' : ''} onClick={() => setEmoji(e)} aria-label={`Zeichen ${e}`}>{e}</button>)}
@@ -33,11 +35,11 @@ function Join({ room, error, joining, onJoin }: { room: string; error: string; j
       {!room && (
         <>
           <label className="phone-label" htmlFor="room">Raumcode (steht am Fernseher)</label>
-          <input id="room" className="field" maxLength={4} autoCapitalize="characters" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="ABCD" />
+          <input id="room" className="field" maxLength={4} autoCapitalize="characters" value={code} enterKeyHint="go" onKeyDown={onEnter} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="ABCD" />
         </>
       )}
       {error && <div className="bad">{error}</div>}
-      <div className="lockbar"><button className="btn main block" disabled={!ok || joining} onClick={() => { storage.set('eq-name', name); storage.set('eq-emoji', emoji); onJoin(name.trim(), emoji, code.trim()); }}>{joining ? 'Wird gesendet …' : 'Los geht’s'}</button></div>
+      <div className="lockbar"><button className="btn main block" disabled={!ok || joining} onClick={go}>{joining ? 'Wird gesendet …' : 'Los geht’s'}</button></div>
     </main>
   );
 }
@@ -60,8 +62,8 @@ function IsItYou({ name, joining, onAnswer }: { name: string; joining: boolean; 
 }
 
 /** Nothing to do here: your own color and sign fill the phone, the same as your tile on the TV. */
-function Waiting({ emoji, over, title, children }: { emoji: string; over?: string; title: string; children?: React.ReactNode }) {
-  return <div className="phone-wait"><div><span className="sign">{emoji}</span>{over && <p>{over}</p>}<h1 className={title.length > 36 ? 'long' : ''}>{title.replaceAll(' · ', '\u00a0· ')}</h1>{children && <p>{children}</p>}</div></div>;
+function Waiting({ emoji, over, title, children, extra }: { emoji: string; over?: string; title: string; children?: React.ReactNode; extra?: React.ReactNode }) {
+  return <div className="phone-wait"><div><span className="sign">{emoji}</span>{over && <p>{over}</p>}<h1 className={title.length > 36 ? 'long' : ''}>{title.replaceAll(' · ', '\u00a0· ')}</h1>{children && <p>{children}</p>}{extra}</div></div>;
 }
 
 /** Who everybody is waiting for, on the turn's white. On your own phone the whole page is white already. */
@@ -108,8 +110,8 @@ export function Play() {
   useRoundAccent(v?.round?.kind);
   // The TV uncovers the places one by one; this phone keeps its own place to itself until then.
   const groups = placeGroups((v?.scores ?? []).map((score) => ({ score })));
-  const { shown } = ceremonyStep(serverNow() - (v?.endedAt ?? 0), groups.length);
-  useTicker(v?.phase === 'end' && shown < groups.length, 200);
+  const { shown, closing } = ceremonyStep(serverNow() - (v?.endedAt ?? 0), groups.length);
+  useTicker(v?.phase === 'end' && !closing, 200);
 
   const c = v?.phase === 'round' ? v.control : null;
   useTicker(c?.ui === 'buzzer' && !!c.lockedUntil && serverNow() < c.lockedUntil, 100);
@@ -170,7 +172,7 @@ export function Play() {
     );
   }
   else if (v.phase === 'end' && placeSecret) body = <Waiting emoji={me.emoji} title="Siegerehrung!">Schau auf den Fernseher.</Waiting>;
-  else if (v.phase === 'end') body = <Waiting emoji={me.emoji} title={place === 1 ? 'Du hast gewonnen!' : `Platz ${place}`}>{place > 1 && `von ${v.scores.length} · `}{fmt(me.score)} Punkte</Waiting>;
+  else if (v.phase === 'end') body = <Waiting emoji={me.emoji} title={place === 1 ? 'Du hast gewonnen!' : `Platz ${place}`} extra={closing && v.honors.map((h) => <div key={h.title} className="honor"><b>{h.title}</b><span>{h.text}</span></div>)}>{place > 1 && `von ${v.scores.length} · `}{fmt(me.score)} Punkte</Waiting>;
   else body = <Waiting emoji={me.emoji} title={`Platz ${place}`}>von {v.scores.length} · {fmt(me.score)} Punkte</Waiting>;
 
   return (

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ServerClock } from '../../shared/clock.ts';
-import type { AnyView, FxEvent, HostAction, PlayerAction } from '../../shared/types.ts';
+import type { AnyView, FxEvent, HostAction, OwnReply, OwnRequest, PlayerAction } from '../../shared/types.ts';
 import { Link } from './link.ts';
 
 const clock = new ServerClock();
@@ -20,6 +20,8 @@ export interface Conn<V extends AnyView> {
   /** Resolves when the server has confirmed it: whether it counted. */
   act(a: PlayerAction): Promise<boolean>;
   host(a: HostAction): Promise<boolean>;
+  /** Own questions of the panel. */
+  own(r: OwnRequest): Promise<OwnReply>;
 }
 
 /** One connection per page. `hello` is re-sent on every (re)connect so phones that slept come straight back. */
@@ -55,6 +57,10 @@ export function useConn<V extends AnyView>(hello: () => Record<string, unknown> 
     emit: (event, msg) => link.current?.socket.emit(event, msg),
     act: (a) => { if (a.type !== 'pick') navigator.vibrate?.(15); return link.current!.send('action', a); },
     host: (a) => link.current!.send('host', a),
+    own: (r) => new Promise((resolve) => {
+      link.current!.socket.timeout(6000).emit('own', r, (err: Error | null, reply: OwnReply) =>
+        resolve(err ? { ok: false, problem: 'Keine Antwort vom Server. Bitte noch einmal versuchen.', questions: [] } : reply));
+    }),
   };
 }
 

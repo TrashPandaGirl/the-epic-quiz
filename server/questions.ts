@@ -64,6 +64,12 @@ function completeOwn(q: unknown, slug: string): unknown {
   return { ...(content.type === 'estimate' ? { unit: '' } : {}), ...content, difficulty: difficulty ?? 2, id: id ?? `${slug}-${hash}` };
 }
 
+/** How the category of an own file is called inside the game. */
+const ownSlug = (file: string) => `eigen-${file.replace(/\.json$/, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-')}`;
+
+/** One question of an own file, exactly as loadCatalog takes it. */
+export const parseOwn = (q: unknown, file: string) => check(completeOwn(q, ownSlug(file)));
+
 export interface Loaded { questions: Question[]; categories: CategoryInfo[]; warnings: string[] }
 
 /** Loads every questions/*.json file. Invalid questions are skipped with a warning so one typo never blocks the evening.
@@ -86,13 +92,12 @@ export function loadCatalog(dir: string, { own = false, into }: { own?: boolean;
       continue;
     }
     const stem = name.slice(0, -'.json'.length);
-    const ownSlug = `eigen-${stem.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-')}`;
-    if (own && raw && typeof raw === 'object') raw = { category: stem, ...raw, slug: ownSlug };
+    if (own && raw && typeof raw === 'object') raw = { category: stem, ...raw, slug: ownSlug(name) };
     const f = file.safeParse(raw);
     if (!f.success) { warnings.push(`${name}: Dateikopf ungültig, es braucht "category" und eine Liste "questions"`); continue; }
     categories.push({ slug: f.data.slug, name: f.data.category, emoji: f.data.emoji ?? (own ? '⭐' : '❓') });
     f.data.questions.forEach((q, i) => {
-      const r = check(own ? completeOwn(q, f.data.slug) : q);
+      const r = own ? parseOwn(q, name) : check(q);
       if ('problem' in r) {
         const { id, prompt } = (q ?? {}) as { id?: string; prompt?: string };
         warnings.push(`${name}: Frage ${i + 1}${id ? ` (${id})` : prompt ? ` („${String(prompt).slice(0, 40)}“)` : ''} – ${r.problem}`);
@@ -116,8 +121,8 @@ export class Catalog {
   heard: Record<string, number> = {};
 
   constructor(
-    public readonly questions: Question[],
-    public readonly categories: CategoryInfo[],
+    public questions: Question[],
+    public categories: CategoryInfo[],
     public used: Set<string> = new Set(),
     public flagged: Set<string> = new Set(),
     private random: () => number = Math.random,
@@ -133,8 +138,20 @@ export class Catalog {
     const own = this.takeOwn(type, filter);
     if (own) return own;
     let pool = this.pool(type, filter);
-    if (pool.length === 0) pool = this.pool(type, filter, true);
+    if (pool.length === 0) pool = this.oldest(this.pool(type, filter, true));
     return this.draw(pool);
+  }
+
+  /** The third that was asked longest ago; `used` keeps the order. */
+  private oldest<T extends Question>(pool: T[]): T[] {
+    const order = new Map([...this.used].map((id, i) => [id, i]));
+    return pool.sort((a, b) => (order.get(a.id) ?? -1) - (order.get(b.id) ?? -1)).slice(0, Math.ceil(pool.length / 3));
+  }
+
+  /** The files have changed. Not during a game: rounds and the board hold on to their questions. */
+  replace(loaded: Pick<Loaded, 'questions' | 'categories'>) {
+    this.questions = loaded.questions;
+    this.categories = loaded.categories;
   }
 
   /** An unused own question, if own ones are wanted first and one matches. */
@@ -147,6 +164,7 @@ export class Catalog {
     const least = Math.min(...pool.map((q) => this.timesHeard(q.categorySlug)));
     const fresh = pool.filter((q) => this.timesHeard(q.categorySlug) === least);
     const q = fresh[Math.floor(this.random() * fresh.length)];
+    this.used.delete(q.id); // to the end of the line
     this.used.add(q.id);
     this.heard[q.categorySlug] = least + 1;
     return q;
@@ -181,6 +199,7 @@ export class Catalog {
     for (const t of QUESTION_TYPES) { questions[t] = this.count(t, undefined, false); unused[t] = this.count(t); }
     const mine = this.questions.filter((q) => q.own && !this.flagged.has(q.id));
     const own = { total: mine.length, unused: mine.filter((q) => !this.used.has(q.id)).length };
-    return { categories: this.categories.length, questions, unused, own };
+    const unusedMc = [1, 2, 3, 4, 5].map((d) => this.count('mc', (q) => q.difficulty === d));
+    return { categories: this.categories.length, questions, unused, unusedMc, own };
   }
 }

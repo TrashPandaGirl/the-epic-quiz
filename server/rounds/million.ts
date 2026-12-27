@@ -127,7 +127,7 @@ function revealLadder(s: MillionState, ctx: RoundCtx) {
   ctx.show();
   const q = s.q!;
   for (const [pid, choice] of Object.entries(s.playAlong)) {
-    if (choice === q.correct) s.playAlongGained[pid] = ctx.award(pid, M.playAlong);
+    if (choice === q.correct) s.playAlongGained[pid] = ctx.award(pid, ctx.points.playAlong);
   }
   s.stage = 'reveal';
   s.deadline = null;
@@ -313,7 +313,7 @@ export const million: RoundModule<MillionState, MillionOpts> = {
     }
     return {
       ui: 'choice', title: `Mitraten · ${levelLabel}`, prompt: q.prompt, options: optionsFor(s),
-      selected: s.playAlong[pid] ?? null, live: true, locked: s.stage === 'locked', hint: `+${fmt(Math.round(M.playAlong * ctx.multiplier))} wenn richtig – geheim`,
+      selected: s.playAlong[pid] ?? null, live: true, locked: s.stage === 'locked', hint: `+${fmt(Math.round(ctx.points.playAlong * ctx.multiplier))} wenn richtig – geheim`,
     };
   },
   onTurn(s) {

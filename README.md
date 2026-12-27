@@ -77,16 +77,24 @@ Ultimate (kurz/mittel/lang) mischt alle Runden; dazu gibt es jede Runde als Einz
 | Runde | Prinzip |
 |---|---|
 | Tempo | Alle gleichzeitig, Multiple Choice, Tempo-Bonus |
-| Das Board | 6 × 5 Felder, Buzzer, laut antworten (ohne Quizmaster: vier Antworten am Handy), ein Doppelpack |
+| Das Board | 6 × 5 Felder (Ultimate mittel: 4 × 5), Buzzer, laut antworten (ohne Quizmaster: vier Antworten am Handy), ein Doppelpack |
 | Näher dran | Schätzfrage, die drei Nächsten punkten |
 | Die Million | Auswahlfrage → heißer Stuhl, 15 Stufen, 3 Joker, alle anderen raten mit |
 | Zehn auf einen Streich | Bis zu 10 Antworten reihum, Chips sichern oder alles riskieren. Alle haben gleich viele Züge: bei 3 Spielern 9 Felder, bei 4 sind es 8, bei 5 sind es 10. Ab 6 Spielern hat jeder einen Zug pro Frage. |
 | Ein Hinweis ist falsch | Hinweise nacheinander, der erste stimmt immer. Früh festlegen = mehr Punkte, danach den falschen Hinweis markieren = Bonus |
 | Alles oder nichts | Finale mit geheimem Einsatz (mindestens ein Drittel der eigenen Punkte, damit auch ein großer Vorsprung noch kippen kann) und freier Antwort (ohne Quizmaster: vier Antworten) |
 
+**Ultimate mittel** ist so abgestimmt, dass das Board den Abend nicht allein entscheidet: zwei kleinere Boards mit 4 Kategorien, dafür 5 Schätzfragen und 5 Rätsel. Tempo bringt 200 Punkte plus bis zu 200 Bonus, ein Chip 250, richtiges Mitraten bei der Million 100. Beim Doppelpack sind höchstens 1000 Punkte Einsatz möglich, mal Multiplikator. Kurz, Lang und die Einzelmodi haben die normalen Werte. Die Werte stehen in `server/scoring.ts` unter `MEDIUM_POINTS`, die Rundenlängen in `server/plan.ts`.
+
 Im Ultimate-Modus zählt die erste Hälfte ×1, die zweite ×1,5, die letzte Runde vor dem Finale ×2. Wer hinten liegt, wählt Kategorien bzw. beginnt. Gleichstand am Ende → Schätzfrage als Stechen.
 
-**Siegerehrung:** Nach dem Finale verschwinden die Punktestände, dann deckt der Fernseher die Plätze von hinten auf. Die Handys zeigen den eigenen Platz erst, wenn er am Fernseher dran war. Das Tempo steht in `shared/ceremony.ts`.
+**Wie lange dauert das?** Auf den Knöpfen Kurz, Mittel und Lang steht die ungefähre Dauer, passend zu Modus, weggelassenen Runden und Spielerzahl. Sie stammt aus simulierten Spielen ohne Quizmaster, wer viel plaudert, braucht länger. Ändert sich die Länge einer Runde, `planMinutes` in `server/plan.ts` anpassen.
+
+**Siegerehrung:** Nach dem Finale verschwinden die Punktestände, dann deckt der Fernseher die Plätze von hinten auf. Die Handys zeigen den eigenen Platz erst, wenn er am Fernseher dran war. Kurz nach dem Sieger kommt das Schlussbild mit allen Punkten, den Siegen und den Auszeichnungen. Das Tempo steht in `shared/ceremony.ts`.
+
+**Auszeichnungen:** Schnellster Buzzer, beste Schätzung (höchstens 10 % daneben), größte Aufholjagd (mindestens zwei Plätze) und stärkste Runde (ab drei Runden). Wofür es im Spiel nichts gab, das fehlt. Die Regeln stehen in `server/honors.ts`.
+
+**Siege über mehrere Abende:** Jedes beendete Spiel ab zwei Personen zählt, bei Gleichstand gewinnen alle auf Platz 1. Wer jemand ist, erkennt das Spiel am Namen, also immer denselben verwenden. „Heute“ geht bis sechs Uhr früh. In der Lobby zeigt das Panel alle Siege, „Letztes Spiel nicht werten“ streicht zum Beispiel ein Probespiel. Gespeichert wird in `data/games.json`, wer die Datei löscht, fängt bei null an.
 
 **Wer ist dran?** Weiß heißt in jeder Runde: Auf diese Person warten alle. Ihr ganzes Handy wird weiß, auf den anderen Handys steht ihr Name in einem weißen Balken, am Fernseher ist ihr Schild weiß. Keine Runde und kein Spieler hat Weiß als eigene Farbe, und Rot bleibt für „falsch“ und Minuspunkte. Zusätzlich spielt das Handy, das dran ist, einen kurzen Ton und vibriert, am heißen Stuhl nur beim Hinsetzen. iPhones können im Browser nicht vibrieren und bleiben im Stumm-Modus eventuell still.
 
@@ -94,7 +102,7 @@ Im Ultimate-Modus zählt die erste Hälfte ×1, die zweite ×1,5, die letzte Run
 
 **Musik:** Der Fernseher spielt Hintergrundmusik, sobald dort einmal für den Ton geklickt wurde. Jede Runde hat ihr eigenes Stück, bei laufender Uhr spielt es sparsamer. Beim Vorlesen am Board und bis zum Buzzern ist es still. Im Panel lässt sich die Musik jederzeit auf Aus, Leise oder Laut stellen. Die Stücke stehen als Noten in `client/src/tv/music.ts`, es gibt keine Audiodateien.
 
-**Abwechslung:** Fragen und Board-Kategorien kommen zuerst aus den Themen, die in diesem Spiel am seltensten dran waren. Eigene Fragen haben weiterhin Vorrang.
+**Abwechslung:** Fragen und Board-Kategorien kommen zuerst aus den Themen, die in diesem Spiel am seltensten dran waren. Eigene Fragen haben weiterhin Vorrang. Sind alle passenden Fragen verbraucht, kommen die ältesten zuerst wieder. Unten beim Einrichten steht, für wie viele Spiele neue Fragen ungefähr reichen.
 
 **Eigene Reihenfolge:** Im Panel unter „Ablauf“ die Runden mit ▲▼ verschieben. Das Finale bleibt am Ende, die Multiplikatoren richten sich nach der Position.
 
@@ -128,7 +136,9 @@ Eine JSON-Datei pro Kategorie in `questions/`. `npm run validate` prüft den Kat
 
 ### Eigene Fragen
 
-Eigene Fragen (über eure Clique, die Familie, die Firma …) kommen als JSON-Datei in den Ordner `eigene-fragen/`. Vorlage kopieren, ausfüllen, `npm run validate`, Server neu starten. Im Panel lässt sich „Eigene Fragen bevorzugen“ ein- und ausschalten. Schritt für Schritt: [eigene-fragen/ANLEITUNG.md](eigene-fragen/ANLEITUNG.md).
+Eigene Fragen (über eure Clique, die Familie, die Firma …) schreibt man am einfachsten im Panel: in der Lobby unter „Eigene Fragen“. Sie sind sofort im Spiel und lassen sich dort auch ändern und löschen. Gespeichert werden sie in `eigene-fragen/aus-dem-panel.json`, die Datei bleibt auf dem eigenen Rechner.
+
+Für viele Fragen auf einmal, eigene Kategorien oder „Zehn auf einen Streich“ gibt es weiterhin Dateien: Vorlage in `eigene-fragen/` kopieren, ausfüllen, `npm run validate`, Server neu starten. Im Panel lässt sich „Eigene Fragen bevorzugen“ ein- und ausschalten. Schritt für Schritt: [eigene-fragen/ANLEITUNG.md](eigene-fragen/ANLEITUNG.md).
 
 ## Entwicklung
 

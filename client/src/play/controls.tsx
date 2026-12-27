@@ -194,7 +194,7 @@ function Wager({ c, act, deadline }: C<'wager'>) {
       <div className="row">
         <button className="btn small" onClick={() => set(c.min)}>{c.min > 0 ? 'Minimum' : '0'}</button>
         <button className="btn small" onClick={() => set(half)}>Hälfte</button>
-        <button className="btn small" onClick={() => set(c.max)}>Alles</button>
+        <button className="btn small" onClick={() => set(c.max)}>{c.limited ? 'Maximum' : 'Alles'}</button>
       </div>
       <LockBar deadline={deadline} hint="" label={`${fmt(val)} setzen`} counts={`der Einsatz ${fmt(touched ? val : c.untouched)}`} late={late} onLock={send} />
     </>

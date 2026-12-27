@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Game, PLAYER_COLORS } from './game.ts';
 import { fakeCatalog, seeded } from './testing/fakeCatalog.ts';
 import { applyPhaseMultipliers, buildPlan } from './plan.ts';
-import { SCORING, blitzPoints, estimatePoints, millionBank, millionSafeAmount } from './scoring.ts';
+import { MEDIUM_POINTS, SCORING, blitzPoints, estimatePoints, millionBank, millionSafeAmount } from './scoring.ts';
 import { q1Points, trueHintFirst } from './rounds/q1.ts';
 import { CEREMONY, ceremonyStep, placeGroups } from '../shared/ceremony.ts';
 import type { GameMode, GameSettings, PlayerAction } from '../shared/types.ts';
@@ -592,7 +592,7 @@ describe('angetippt zählt', () => {
 });
 
 describe('award ceremony', () => {
-  const at = (n: number, ms: number) => ceremonyStep(ms, n);
+  const at = (n: number, ms: number) => { const { shown, drum } = ceremonyStep(ms, n); return { shown, drum }; };
   it('uncovers places from last to first; equal scores share a place', () => {
     const groups = placeGroups([{ n: 'a', score: 500 }, { n: 'b', score: 900 }, { n: 'c', score: 500 }, { n: 'd', score: -100 }]);
     expect(groups.map((g) => [g.place, g.players.map((p) => p.n).join()])).toEqual([[4, 'd'], [2, 'a,c'], [1, 'b']]);
@@ -1402,5 +1402,100 @@ describe('Bereit-Check und Vorausschicken', () => {
     expect(c.game.state.players).toHaveLength(2);
     expect(c.game.playerAction(c.ids[0], { type: 'number', value: 7 })).toBe(true);
     expect(p.score).toBe(450);
+  });
+});
+
+describe('Ultimate Mittel: ausgewogenere Runden', () => {
+  /** A medium game that stands at the first round of this kind, with the multiplier that round has there. */
+  function medium(kind: string, n = 3, extra: Partial<GameSettings> = {}) {
+    let t = 1_000_000;
+    const game = new Game({ catalog: fakeCatalog(7), now: () => t, random: seeded(3) });
+    const ids = Array.from({ length: n }, (_, i) => game.join(`P${i}`, '🙂').id);
+    game.hostAction({ type: 'start', settings: { mode: 'ultimate', length: 'medium', shuffle: false, disabled: [], ...extra } });
+    game.state.roundIndex = game.state.plan.findIndex((p) => p.kind === kind);
+    const intro = game.tvView('', '').round!;
+    game.hostAction({ type: 'next' });
+    const score = (pid: string) => game.state.players.find((p) => p.id === pid)!.score;
+    return { game, ids, intro, r: () => game.state.round as any, score, mult: game.state.plan[game.state.roundIndex].multiplier, advance: (ms: number) => { t += ms; game.tick(); } };
+  }
+  const openDoppelpack = (c: ReturnType<typeof medium>) => {
+    const col = c.r().cells.findIndex((cl: any[]) => cl.some((x) => x.dd));
+    const chooser = c.r().chooser;
+    c.game.playerAction(chooser, { type: 'cell', col, row: c.r().cells[col].findIndex((x: any) => x.dd) });
+    return chooser;
+  };
+
+  it('smaller boards, more short questions', () => {
+    const plan = buildPlan({ mode: 'ultimate', length: 'medium', shuffle: false, disabled: [] });
+    expect(plan.map((r) => r.opts)).toEqual([{ count: 7 }, { columns: 4 }, { count: 5 }, { seats: 2 }, { count: 3 }, { count: 5 }, { columns: 4 }, {}]);
+    expect(medium('board').r().cells).toHaveLength(4);
+  });
+  it('only medium Ultimate has values of its own, in any order of the rounds', () => {
+    for (const mode of ['ultimate', 'board', 'million', 'smart10', 'q1', 'estimate', 'blitz'] as GameMode[]) {
+      for (const length of ['short', 'medium', 'long'] as const) {
+        for (const shuffle of [false, true]) {
+          const rounds = buildPlan({ mode, length, shuffle, disabled: [] }, seeded(4)).filter((r) => r.kind !== 'finale');
+          const own = mode === 'ultimate' && length === 'medium';
+          expect(rounds.every((r) => (own ? r.points === MEDIUM_POINTS : r.points === undefined))).toBe(true);
+          if (!own) expect(rounds.filter((r) => r.kind === 'board').every((r) => r.opts.columns === 6)).toBe(true);
+        }
+      }
+    }
+  });
+  it('Tempo: 200 plus up to 200', () => {
+    const c = medium('blitz');
+    c.game.playerAction(c.r().chooser, { type: 'category', index: 0 });
+    for (const id of c.ids) c.game.playerAction(id, { type: 'choose', index: c.r().q.correct, reaction: 0 });
+    expect(c.score(c.ids[0])).toBe(400 * c.mult);
+    expect(c.intro.subtitle).toBe('Bis zu 400 Punkte pro Frage');
+    expect(c.intro.rules).toContain('Richtig = 200 Punkte + bis zu 200 Tempo-Bonus.');
+  });
+  it('Zehn auf einen Streich: a chip is worth 250', () => {
+    const c = medium('smart10');
+    const pid = c.r().turn;
+    c.game.playerAction(pid, { type: 'smart10', item: 0, answer: c.r().q.items[0].answer });
+    while (c.r().stage !== 'question-end') c.game.hostAction({ type: 'next' }); // everybody passes
+    expect(c.score(pid)).toBe(250 * c.mult);
+    expect(c.intro.rules).toContain('Richtig = 1 Chip (250 Punkte). Weitermachen oder passen.');
+  });
+  it('Die Million: guessing along earns 100, and the phone says so', () => {
+    const c = medium('million');
+    c.game.hostAction({ type: 'next' });
+    c.game.hostAction({ type: 'next' });
+    const other = c.ids.find((id) => id !== c.r().hot)!;
+    expect(c.game.playerView(other).control).toMatchObject({ hint: `+${100 * c.mult} wenn richtig – geheim` });
+    c.game.playerAction(other, { type: 'choose', index: c.r().q.correct });
+    c.game.playerAction(c.r().hot, { type: 'lock', index: c.r().q.correct });
+    c.game.hostAction({ type: 'next' });
+    expect(c.score(other)).toBe(100 * c.mult);
+    expect(c.intro.rules).toContain('Alle anderen raten mit: +100 pro richtiger Antwort.');
+  });
+  it('Doppelpack: at most 1000 × multiplier, however many points somebody has', () => {
+    const c = medium('board');
+    for (const p of c.game.state.players) p.score = 8000;
+    const chooser = openDoppelpack(c);
+    expect(c.game.playerView(chooser).control).toMatchObject({ ui: 'wager', max: 1000 * c.mult, limited: true });
+    c.game.playerAction(chooser, { type: 'wager', value: 8000 });
+    expect(c.r().wager).toBe(1000 * c.mult);
+    expect(c.intro.subtitle).toBe('4 Kategorien · 20 Felder');
+    expect(c.intro.rules.at(-1)).toMatch(/höchstens 1.?000 Punkte/);
+    // twice as much on the board that counts twice; with few points it is still 500 × multiplier
+    const late = medium('board', 3, { disabled: ['blitz', 'estimate', 'million', 'smart10', 'q1'] });
+    late.game.state.plan[late.game.state.roundIndex].multiplier = 2;
+    late.game.state.players.forEach((p) => { p.score = 8000; });
+    expect(late.game.tvView('', '').round!.rules.at(-1)).toMatch(/höchstens 2.?000 Punkte/);
+    expect(late.game.playerView(openDoppelpack(late)).control).toMatchObject({ max: 2000 });
+    const poor = medium('board');
+    const control = poor.game.playerView(openDoppelpack(poor)).control;
+    expect(control).toMatchObject({ max: 500 * poor.mult });
+    expect(control).not.toHaveProperty('limited'); // the button may say "Alles"
+  });
+  it('a medium game saved before keeps the values it was started with', () => {
+    const c = medium('board');
+    for (const r of c.game.state.plan) delete r.points; // as older versions saved it
+    for (const p of c.game.state.players) p.score = 8000;
+    const old = new Game({ catalog: fakeCatalog(7), now: () => 1_000_000 }, JSON.parse(JSON.stringify(c.game.state)));
+    const chooser = openDoppelpack({ ...c, game: old, r: () => old.state.round as any });
+    expect(old.playerView(chooser).control).toMatchObject({ max: 8000 });
   });
 });

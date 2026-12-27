@@ -7,10 +7,12 @@ import { randomInt } from 'node:crypto';
 import express from 'express';
 import QRCode from 'qrcode';
 import { Server, type Socket } from 'socket.io';
-import type { FxEvent, HostAction, JoinRequest, PlayerAction, Sent } from '../shared/types.ts';
+import type { FxEvent, HostAction, JoinRequest, OwnReply, OwnRequest, PlayerAction, Sent } from '../shared/types.ts';
 import { Once, gzipped, latestOnly } from './delivery.ts';
 import { Game, type GameState } from './game.ts';
+import type { FinishedGame } from './history.ts';
 import { clientAddress, parsePublicUrl } from './online.ts';
+import { PanelQuestions } from './ownQuestions.ts';
 import { Catalog, loadCatalog } from './questions.ts';
 import { SCORING } from './scoring.ts';
 import { GONE_MS, LEFT_MS, Presence } from './presence.ts';
@@ -24,6 +26,7 @@ const QUESTIONS_DIR = path.resolve(ROOT, process.env.QUESTIONS_DIR ?? 'questions
 const OWN_DIR = path.resolve(ROOT, process.env.OWN_QUESTIONS_DIR ?? 'eigene-fragen');
 const SAVE = path.join(DATA, 'savegame.json');
 const FLAGGED = path.join(DATA, 'flagged.json');
+const GAMES = path.join(DATA, 'games.json');
 /** Set when a tunnel makes the quiz reachable from the internet. */
 const PUBLIC_URL = process.env.PUBLIC_URL ? parsePublicUrl(process.env.PUBLIC_URL) : null;
 if (process.env.PUBLIC_URL && !PUBLIC_URL) {
@@ -65,10 +68,24 @@ async function lanAddress(): Promise<string> {
 }
 
 // ---------- state ----------
-const { questions, categories, warnings } = loadCatalog(OWN_DIR, { own: true, into: loadCatalog(QUESTIONS_DIR) });
+const loadAll = () => loadCatalog(OWN_DIR, { own: true, into: loadCatalog(QUESTIONS_DIR) });
+const { questions, categories, warnings } = loadAll();
+const panelQuestions = new PanelQuestions(OWN_DIR);
 for (const w of warnings) console.warn('⚠️ ', w);
 const saved = readJson<{ state?: GameState; used?: string[] }>(SAVE, {});
 const catalog = new Catalog(questions, categories, new Set(saved.used ?? []), new Set(readJson<string[]>(FLAGGED, [])));
+
+/** The tally of all evenings. A damaged file is put aside, not written over. */
+function loadGames(): FinishedGame[] {
+  if (!fs.existsSync(GAMES)) return [];
+  const games = readJson<FinishedGame[] | null>(GAMES, null);
+  if (Array.isArray(games)) return games;
+  fs.renameSync(GAMES, `${GAMES}.kaputt`);
+  console.warn('⚠️  data/games.json ist beschädigt und heißt jetzt games.json.kaputt. Die Siege zählen neu.');
+  return [];
+}
+const games = loadGames();
+let gamesSaved = JSON.stringify(games);
 
 let pin = process.env.HOST_PIN ?? (fs.existsSync(PIN_FILE) ? fs.readFileSync(PIN_FILE, 'utf8').trim() : '');
 if (!/^\d{4,8}$/.test(pin)) { pin = String(randomInt(10 ** (PIN_LENGTH - 1), 10 ** PIN_LENGTH)); fs.writeFileSync(PIN_FILE, pin); }
@@ -81,7 +98,7 @@ const io = new Server({
   perMessageDeflate: { threshold: 1024 }, // the TV's screens; what phones get is small anyway
 });
 const sounds: FxEvent['sound'][] = []; // go out together with the screen they belong to
-const game = new Game({ catalog, fx: (sound) => sounds.push(sound) }, saved.state);
+const game = new Game({ catalog, games, fx: (sound) => sounds.push(sound) }, saved.state);
 game.waits = true;
 const presence = new Presence(game.now());
 game.reachable = (pid) => presence.quietFor(pid, game.now()) < LEFT_MS;
@@ -96,14 +113,21 @@ async function joinInfo() {
   return { joinUrl, qr };
 }
 
+/** Never leaves half a file behind, whatever happens in between. */
+function writeSafely(file: string, data: string) {
+  fs.writeFileSync(file + '.tmp', data);
+  try { fs.renameSync(file + '.tmp', file); } catch { fs.writeFileSync(file, data); }
+}
+
 let saveFailed = false;
 /** Saving must never stop the game: on Windows a virus scanner can hold the file for a moment. */
 function persist() {
   const data = JSON.stringify({ state: game.state, used: [...catalog.used] });
   try {
-    fs.writeFileSync(SAVE + '.tmp', data);
-    try { fs.renameSync(SAVE + '.tmp', SAVE); } catch { fs.writeFileSync(SAVE, data); }
+    writeSafely(SAVE, data);
     fs.writeFileSync(FLAGGED, JSON.stringify([...catalog.flagged], null, 1));
+    const finished = JSON.stringify(games);
+    if (finished !== gamesSaved) { writeSafely(GAMES, finished); gamesSaved = finished; }
     if (saveFailed) console.log('✅  Spielstand wird wieder gespeichert.');
     saveFailed = false;
   } catch (err) {
@@ -375,6 +399,20 @@ io.on('connection', (socket) => {
       changed();
       return true;
     });
+  }));
+
+  socket.on('own', safe('own', (msg: OwnRequest, answer: unknown) => {
+    if (who(socket).role !== 'host' || !msg || typeof msg !== 'object' || typeof answer !== 'function') return;
+    let problem: string | undefined;
+    let list: OwnReply['questions'] = [];
+    try {
+      if (game.state.phase !== 'lobby') throw new Error('Das geht nur in der Lobby.');
+      if (msg.op === 'save') panelQuestions.save(msg.question, typeof msg.replace === 'string' ? msg.replace : undefined);
+      else if (msg.op === 'remove') panelQuestions.remove(String(msg.id));
+      if (msg.op !== 'list') { catalog.replace(loadAll()); changed(); }
+    } catch (err) { problem = (err as Error).message; }
+    try { list = panelQuestions.list(); } catch (err) { problem ??= (err as Error).message; }
+    answer({ ok: !problem, problem, questions: list } satisfies OwnReply);
   }));
 
   socket.on('disconnect', safe('disconnect', () => changed()));

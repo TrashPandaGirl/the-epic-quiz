@@ -81,7 +81,9 @@ function pressBuzzer(s: BoardState, pid: string, reaction: unknown, ctx: RoundCt
 function decideBuzz(s: BoardState, ctx: RoundCtx) {
   s.buzzes!.sort((a, b) => a.ms - b.ms); // stable: on a tie the first arrival wins
   const winner = s.buzzes!.find((b) => canBuzz(s, b.pid, ctx)); // may have been kicked meanwhile
-  if (winner) startAnswering(s, winner.pid, ctx); else reveal(s, ctx);
+  if (!winner) { reveal(s, ctx); return; }
+  ctx.buzzed(winner.pid, winner.ms);
+  startAnswering(s, winner.pid, ctx);
 }
 
 function cellValue(row: number, ctx: RoundCtx) {
@@ -93,7 +95,9 @@ function cur(s: BoardState): Cell | null {
 }
 
 function wagerMax(s: BoardState, ctx: RoundCtx) {
-  return Math.max(ctx.score(s.chooser!), Math.round(SCORING.board.dailyDoubleMinMax * ctx.multiplier));
+  const { maxWager } = ctx.points;
+  const own = Math.max(ctx.score(s.chooser!), Math.round(SCORING.board.dailyDoubleMinMax * ctx.multiplier));
+  return maxWager === null ? own : Math.min(own, Math.round(maxWager * ctx.multiplier));
 }
 
 function startReading(s: BoardState, ctx: RoundCtx) {
@@ -265,7 +269,12 @@ export const board: RoundModule<BoardState, BoardOpts> = {
     }
     if (s.stage === 'wager') {
       if (pid !== s.chooser) return { ui: 'wait', title: 'Doppelpack!', text: `${ctx.name(s.chooser!)} setzt einen Einsatz …` };
-      return { ui: 'wager', title: 'Doppelpack!', text: `Kategorie: ${ctx.catalog.category(c!.slug).name}. Wie viel setzt du?`, min: 0, max: wagerMax(s, ctx), untouched: Math.min(wagerMax(s, ctx), cellValue(s.current!.row, ctx)), submitted: null };
+      const max = wagerMax(s, ctx);
+      const limited = max < ctx.score(pid);
+      return {
+        ui: 'wager', title: 'Doppelpack!', text: `Kategorie: ${ctx.catalog.category(c!.slug).name}. Wie viel setzt du?${limited ? ` Höchstens ${fmt(max)}.` : ''}`,
+        min: 0, max, untouched: Math.min(max, cellValue(s.current!.row, ctx)), submitted: null, ...(limited && { limited }),
+      };
     }
     if (s.stage === 'reveal') {
       const r = s.result;

@@ -346,6 +346,22 @@ body[data-route='tv'] { font-size: min(1.25vw, 2.222vh); overflow: hidden; }
 @keyframes climb { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes flood { from { transform: scaleX(0); } to { transform: none; } }
 
+/* What stays after the winner: points and wins on the left, awards on the right, on the winner's color. */
+.closing { flex: 1 0 auto; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 1.4em 2.4em; align-content: center; align-items: start; }
+.closing.alone { grid-template-columns: minmax(0, 1fr); }
+.closing h1 { grid-column: 1 / -1; margin: 0; font-size: min(5em, calc(105em / var(--len))); line-height: 1.05; white-space: nowrap; }
+.closing table { width: 100%; border-spacing: 0 0.35em; font-size: 1.7em; font-weight: 800; }
+.closing th { padding: 0 0.7em; font-size: 0.65em; text-align: right; }
+.closing td { padding: 0.4em 0.7em; background: var(--bg); color: var(--text); text-align: right; white-space: nowrap; }
+.closing td.gold { color: var(--gold); }
+.closing td:first-child { width: 2.2em; background: var(--c); color: var(--bg); text-align: center; box-shadow: inset 0 0 0 0.12em var(--bg); }
+.closing td:nth-child(2) { width: 99%; max-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+.closing ul { list-style: none; margin: 0; padding: 1.7em 0 0; display: grid; gap: 0.8em; font-size: calc(1em * max(1, var(--rows) / 8)); } /* a long table shrinks everything: the awards grow back */
+.closing li { display: grid; gap: 0.1em; padding: 0.7em 1.1em; background: var(--bg); color: var(--text); border-left: 0.6em solid var(--c); box-shadow: 0 0 0 0.12em var(--bg); animation: pop 0.4s ease-out backwards; }
+.closing li small { font-size: 1.15em; font-weight: 700; color: var(--gold); }
+.closing li b { font-size: 1.9em; line-height: 1.15; font-stretch: 75%; overflow-wrap: anywhere; }
+.closing li span { font-size: 1.3em; font-weight: 700; }
+
 /* ---------- Lobby: how to join on paper, everyone who is in on the wall ---------- */
 .lobby { position: relative; isolation: isolate; overflow: hidden; --join: 23em; background: linear-gradient(90deg, var(--text) var(--join), var(--accent) 0); color: var(--bg); }
 .lobby .tv-brand span { color: inherit; }
@@ -432,6 +448,8 @@ body[data-route='tv'] { font-size: min(1.25vw, 2.222vh); overflow: hidden; }
 .phone .timerbar.low { animation: pulse 0.5s infinite; }
 .phone input[type='range'] { accent-color: var(--slab); height: 44px; }
 .phone .overlay { font-size: 2.2rem; }
+.honor { display: grid; gap: 2px; margin-top: 14px; padding: 12px 16px; background: var(--slab); color: var(--text); font-size: 1.05rem; animation: pop 0.4s ease-out; }
+.honor b { color: var(--gold); font-size: 1.2rem; }
 .wager-sum { padding: 0.1em 0; font: 900 3.6rem/1.1 var(--display); text-align: center; }
 .options { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .options .btn > span:first-child { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
@@ -514,3 +532,21 @@ body[data-route='tv'] { font-size: min(1.25vw, 2.222vh); overflow: hidden; }
 .plist .p { display: flex; align-items: center; gap: 8px; }
 .plist .p .n { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .plist .p .kick { margin-left: 10px; }
+.host .length { display: grid; justify-items: center; }
+.host .length small { font-size: 0.8rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.own { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.own p { margin: 0; }
+.own form { display: grid; gap: 12px; }
+.own label, .own-pick { display: grid; gap: 6px; font-weight: 700; }
+.own .field { min-height: 48px; font-size: 1.05rem; }
+.own form .good, .own form .bad { font-weight: 700; }
+.own-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.own-list li { display: flex; align-items: center; gap: 8px; }
+.own-list li.now { box-shadow: -4px 0 0 var(--gold); }
+.own-list div { flex: 1; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
+.own-list span { font-size: 0.9rem; }
+.wins { display: grid; gap: 10px; }
+.wins table { width: 100%; border-spacing: 0 4px; }
+.wins th { font-size: 0.8rem; color: var(--muted); }
+.wins :is(th, td) { padding: 4px; text-align: right; font-weight: 700; }
+.wins :is(th, td):first-child { text-align: left; overflow-wrap: anywhere; }

@@ -37,6 +37,7 @@ function reveal(s: EstimateState, ctx: RoundCtx) {
   ctx.show();
   const pts = estimatePoints(s.q.answer, s.guesses);
   for (const [pid, p] of Object.entries(pts)) s.gained[pid] = ctx.award(pid, p);
+  for (const [pid, g] of Object.entries(s.guesses)) ctx.guessed(pid, g, s.q.answer, s.q.unit);
   s.stage = 'reveal';
   s.deadline = null; // host moves on after everyone has seen the ranking
   ctx.fx('reveal');

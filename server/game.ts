@@ -5,9 +5,11 @@ import {
 } from '../shared/types.ts';
 import type { Catalog } from './questions.ts';
 import { buildPlan, type RoundSpec } from './plan.ts';
-import { SCORING } from './scoring.ts';
+import { BASE_POINTS, SCORING } from './scoring.ts';
 import { canStillAct } from './fairness.ts';
-import { ROUND_INFO, type RoundCtx, type RoundModule, type RoundStateBase, shiftTimes } from './rounds/round.ts';
+import { type FinishedGame, lastGame, tally, winsOf } from './history.ts';
+import { type Story, guessError, honors } from './honors.ts';
+import { roundInfo, type RoundCtx, type RoundModule, type RoundStateBase, shiftTimes } from './rounds/round.ts';
 import { blitz } from './rounds/blitz.ts';
 import { estimate } from './rounds/estimate.ts';
 import { board } from './rounds/board.ts';
@@ -51,6 +53,9 @@ export interface GameState {
   endedAt?: number;
   /** Questions per category in this game, see Catalog.heard. */
   heard?: Record<string, number>;
+  /** When this game was started; names it in the tally. Gone once it is over and done with. */
+  gameId?: number;
+  story?: Story;
   /** Scores when the current round began. */
   roundScores?: Record<string, number>;
   /** What each player has picked but not confirmed, and on which screen (`at`). */
@@ -71,6 +76,7 @@ interface UndoStep {
   remaining: number | null;
   tiebreakDone: boolean;
   roundScores: Record<string, number> | undefined;
+  story: Story | undefined;
   scores: Record<string, number>;
 }
 const UNDOABLE = new Set<HostAction['type']>(['judge', 'next', 'skip', 'random', 'adjust']);
@@ -93,6 +99,8 @@ export interface GameDeps {
   now?: () => number;
   random?: () => number;
   fx?: (sound: FxEvent['sound']) => void;
+  /** Finished games of all evenings; the game adds to it. */
+  games?: FinishedGame[];
 }
 
 export class Game {
@@ -122,6 +130,7 @@ export class Game {
   /** Measured delay (there and back) per player in ms; kept up to date by the server. */
   readonly lag = new Map<string, number>();
   readonly catalog: Catalog;
+  readonly games: FinishedGame[];
   readonly now: () => number;
   readonly random: () => number;
   private fxSink: (sound: FxEvent['sound']) => void;
@@ -129,6 +138,7 @@ export class Game {
 
   constructor(deps: GameDeps, saved?: GameState) {
     this.catalog = deps.catalog;
+    this.games = deps.games ?? [];
     this.now = deps.now ?? Date.now;
     this.random = deps.random ?? Math.random;
     this.fxSink = deps.fx ?? (() => {});
@@ -199,6 +209,7 @@ export class Game {
       random: this.random,
       catalog: this.catalog,
       multiplier: this.spec?.multiplier ?? 1,
+      points: this.spec?.points ?? BASE_POINTS,
       noHost: !!this.state.settings.noHost,
       players: () => g.state.players.map((p) => g.info(p)),
       ranking: () => g.ranking(),
@@ -217,6 +228,15 @@ export class Game {
       },
       show: (wait) => g.show(wait),
       fx: (s) => this.fxSink(s),
+      buzzed(pid, ms) {
+        const story = g.state.story;
+        if (story && ms < (story.buzz?.ms ?? Infinity)) story.buzz = { pid, ms };
+      },
+      guessed(pid, guess, answer, unit) {
+        const story = g.state.story;
+        const off = guessError(guess, answer, unit);
+        if (story && off < (story.guess?.off ?? Infinity)) story.guess = { pid, off, guess, answer, unit };
+      },
     };
   }
 
@@ -424,17 +444,29 @@ export class Game {
 
   private afterRoundChange() {
     if (!this.state.round?.done) return;
+    const { kind, title } = this.spec!;
+    this.state.story?.rounds.push({ kind, title, before: this.state.roundScores ?? {}, scores: this.scores() });
     this.state.round = null;
     this.state.gate = null;
     const last = this.state.roundIndex >= this.state.plan.length - 1;
     if (last) this.maybeAddTiebreak();
     this.state.phase = this.state.roundIndex >= this.state.plan.length - 1 ? 'end' : 'scores';
-    if (this.state.phase === 'end') this.state.endedAt = this.now();
+    if (this.state.phase === 'end') { this.state.endedAt = this.now(); this.record(); }
     this.fxSink(this.state.phase === 'end' ? 'whoosh' : 'reveal'); // the TV plays the fanfare when it uncovers the winner
   }
 
   private scores(): Record<string, number> {
     return Object.fromEntries(this.state.players.map((p) => [p.id, p.score]));
+  }
+
+  /** Keeps the tally in line with the game: in once it is over, out again if the host takes the end back. */
+  private record() {
+    const { gameId, phase, players, settings, endedAt } = this.state;
+    if (gameId === undefined) return; // started before there was a tally
+    const i = this.games.findIndex((g) => g.id === gameId);
+    if (phase !== 'end') { if (i >= 0) this.games.splice(i, 1); return; }
+    const game: FinishedGame = { id: gameId, endedAt: endedAt!, mode: settings.mode, length: settings.length, players: players.map(({ name, emoji, score }) => ({ name, emoji, score })) };
+    if (i >= 0) this.games[i] = game; else this.games.push(game);
   }
 
   private maybeAddTiebreak() {
@@ -513,6 +545,7 @@ export class Game {
       remaining: deadline === null ? null : deadline - (s.pausedAt ?? this.now()),
       tiebreakDone: s.tiebreakDone,
       roundScores: s.roundScores,
+      story: s.story,
       scores: this.scores(),
     });
   }
@@ -532,7 +565,7 @@ export class Game {
     const step = this.undoStack.at(-1);
     if (!step || s.pausedAt !== null) return;
     this.undoStack.pop();
-    Object.assign(s, { phase: step.phase, plan: step.plan, roundIndex: step.roundIndex, round: step.round, tiebreakDone: step.tiebreakDone, roundScores: step.roundScores });
+    Object.assign(s, { phase: step.phase, plan: step.plan, roundIndex: step.roundIndex, round: step.round, tiebreakDone: step.tiebreakDone, roundScores: step.roundScores, story: step.story });
     s.gate = null;
     s.showAt = 0;
     s.auto = null; // give the restored screen its full time again
@@ -540,6 +573,7 @@ export class Game {
     // Score corrections go through award() so the TV shows them like any other change.
     const award = this.ctx().award;
     for (const p of s.players) if (p.id in step.scores) award(p.id, step.scores[p.id] - p.score, { raw: true });
+    this.record();
     this.fxSink('whoosh');
   }
 
@@ -558,6 +592,8 @@ export class Game {
         s.roundIndex = 0;
         s.round = null;
         s.tiebreakDone = false;
+        s.gameId = this.now();
+        s.story = { rounds: [] };
         s.awards = [];
         s.pausedAt = null;
         s.noPhones = false;
@@ -584,15 +620,20 @@ export class Game {
       case 'rename': {
         const p = this.player(a.pid);
         if (p && typeof a.name === 'string' && a.name.trim()) p.name = a.name.trim().slice(0, 16);
+        if (s.phase === 'end') this.record();
         return;
       }
       case 'adjust': {
         const p = this.player(a.pid);
         if (p && typeof a.delta === 'number' && Number.isFinite(a.delta) && Math.abs(a.delta) <= 1_000_000) this.ctx().award(p.id, a.delta, { raw: true });
+        if (s.phase === 'end') this.record();
         return;
       }
       case 'resetUsed':
         this.catalog.used.clear();
+        return;
+      case 'dropGame':
+        if (s.phase === 'lobby') this.games.pop();
         return;
       case 'music':
         if (MUSIC_LEVELS.includes(a.level)) s.music = a.level;
@@ -635,7 +676,7 @@ export class Game {
     const s = this.state;
     const spec = this.spec;
     const noHost = !!s.settings.noHost;
-    const info = spec && ROUND_INFO[spec.kind];
+    const info = spec && roundInfo(spec.kind, spec.points, spec.multiplier, spec.opts.columns as number | undefined);
     const showRound = spec && s.phase !== 'lobby' && s.phase !== 'end';
     return {
       serverNow: this.now(),
@@ -668,7 +709,10 @@ export class Game {
   tvView(joinUrl: string, qr: string): TvView {
     const s = this.state;
     const stage = s.phase === 'round' && s.round ? this.module!.tv(s.round, this.ctx()) : null;
-    return { ...this.common(), joinUrl, role: 'tv', qr: s.phase === 'lobby' ? qr : '', stage, before: s.phase === 'scores' ? s.roundScores ?? null : null };
+    const ended = s.phase === 'end';
+    const rows = ended ? tally(this.games, this.now()) : [];
+    const wins = Object.fromEntries(s.players.flatMap((p) => { const w = winsOf(rows, p.name); return w ? [[p.id, { tonight: w.tonight, total: w.total }]] : []; }));
+    return { ...this.common(), joinUrl, role: 'tv', qr: s.phase === 'lobby' ? qr : '', stage, before: s.phase === 'scores' ? s.roundScores ?? null : null, honors: ended ? honors(s.story, s.players) : [], wins };
   }
 
   playerView(pid: string): PlayerView {
@@ -683,6 +727,7 @@ export class Game {
       me: p ? { id: p.id, name: p.name, emoji: p.emoji, color: p.color, score: p.score } : null,
       scores: s.players.map((x) => x.score).sort((a, b) => b - a),
       control,
+      honors: phase === 'end' ? honors(s.story, s.players).filter((h) => h.pid === pid).map(({ title, text }) => ({ title, text })) : [],
     };
   }
 
@@ -693,6 +738,6 @@ export class Game {
     if (stage && s.settings.noHost) stage = { title: stage.title, lines: ['Lösungen sind ausgeblendet, weil alle mitspielen.'], buttons: stage.buttons.filter((b) => b.action.type !== 'judge') };
     // The host's own clicks answer at once; what comes by itself appears together with everybody else's.
     const now = s.ahead ? {} : { showAt: 0, held: false };
-    return { ...this.common(), ...now, ticket: this.hostTicket(), joinUrl, qr: s.phase === 'lobby' ? '' : qr, role: 'host', settings: s.settings, stage, undo: this.undoStack.at(-1)?.label ?? null, catalog: this.catalog.stats() };
+    return { ...this.common(), ...now, ticket: this.hostTicket(), joinUrl, qr: s.phase === 'lobby' ? '' : qr, role: 'host', settings: s.settings, stage, undo: this.undoStack.at(-1)?.label ?? null, tally: s.phase === 'lobby' ? tally(this.games, this.now()) : [], lastGame: s.phase === 'lobby' ? lastGame(this.games) : null, catalog: this.catalog.stats() };
   }
 }

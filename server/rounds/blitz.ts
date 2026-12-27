@@ -45,7 +45,7 @@ function reveal(s: BlitzState, ctx: RoundCtx) {
   const at = ctx.show();
   const total = SCORING.blitz.seconds * 1000;
   for (const [pid, a] of Object.entries(s.answers)) {
-    if (a.choice === s.q.correct) s.gained[pid] = ctx.award(pid, blitzPoints(a.msLeft, total));
+    if (a.choice === s.q.correct) s.gained[pid] = ctx.award(pid, blitzPoints(a.msLeft, total, ctx.points));
   }
   s.stage = 'reveal';
   s.deadline = at + SCORING.revealSeconds * 1000;
