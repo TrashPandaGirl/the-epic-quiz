@@ -170,7 +170,7 @@ export const board: RoundModule<BoardState, BoardOpts> = {
   create(ctx, opts) {
     const shuffled = shuffle(ctx.catalog.boardCategories(), ctx.random);
     const mine = (slug: string) => Number(ctx.catalog.ownFirst && ctx.catalog.hasUnusedOwn(slug));
-    const cats = shuffled.sort((a, b) => mine(b.slug) - mine(a.slug)).slice(0, opts.columns);
+    const cats = shuffled.sort((a, b) => mine(b.slug) - mine(a.slug) || ctx.catalog.timesHeard(a.slug) - ctx.catalog.timesHeard(b.slug)).slice(0, opts.columns);
     const cells: Cell[][] = cats.map((cat) => Array.from({ length: ROWS }, (_, row) => {
       const q = ctx.catalog.take('mc', (q) => q.categorySlug === cat.slug && q.difficulty === row + 1)!;
       return { ...cellQuestion(q, ctx), used: false, dd: false, difficulty: row + 1, slug: cat.slug };
@@ -283,7 +283,7 @@ export const board: RoundModule<BoardState, BoardOpts> = {
     if (s.stage === 'open' && s.buzzes?.some((b) => b.pid === pid)) return { ui: 'buzzer', title, state: 'locked', text: 'Gedrückt!' };
     if (s.stage === 'open') return { ui: 'buzzer', title, state: 'ready', lockedUntil: s.lockedUntil[pid] };
     if (s.buzzed === pid) return { ui: 'buzzer', title, state: 'won', text: 'Antworte laut!' };
-    return { ui: 'buzzer', title, state: 'locked', text: `${ctx.name(s.buzzed!)} antwortet …` };
+    return { ui: 'buzzer', title, state: 'locked', text: 'Buzzer gesperrt' };
   },
   host(s, ctx) {
     const c = cur(s);
@@ -313,6 +313,12 @@ export const board: RoundModule<BoardState, BoardOpts> = {
         { label: 'Frage ersetzen', action: { type: 'skip' } },
       ],
     };
+  },
+  onTurn(s, ctx) {
+    if (s.stage === 'select' && s.chooser) return { pid: s.chooser, you: 'Wähl ein Feld', others: 'wählt ein Feld' };
+    if (s.stage === 'wager' && s.chooser) return { pid: s.chooser, you: 'Setz deinen Einsatz', others: 'setzt einen Einsatz' };
+    if (s.stage === 'answering' && s.buzzed) return { pid: s.buzzed, you: ctx.noHost ? 'Tipp deine Antwort an' : 'Antworte laut', others: 'antwortet' };
+    return null;
   },
   upNext: (s) => s.stage === 'reading',
   turn: (s) => `${s.cells.flat().filter((c) => c.used).length}.${s.tried.length}`,

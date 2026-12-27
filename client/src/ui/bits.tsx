@@ -15,8 +15,8 @@ export function useRoundAccent(kind: string | undefined) {
   useLayoutEffect(() => { document.body.dataset.round = kind ?? ''; }, [kind]);
 }
 
-/** Phones: 'own' = look up (or you have the floor), 'go' = buzzer open, 'off' = buzzer dead, none = the round's color: your move. */
-export type PhoneLook = 'own' | 'go' | 'off' | '';
+/** Phones: 'turn' = everybody waits for you, 'own' = look up, 'go' = buzzer open, 'off' = buzzer dead, none = the round's color: everybody plays. */
+export type PhoneLook = 'turn' | 'own' | 'go' | 'off' | '';
 export function usePhoneLook(look: PhoneLook, own: string | undefined, round: string | undefined) {
   useLayoutEffect(() => {
     document.body.dataset.look = look;

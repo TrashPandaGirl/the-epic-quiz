@@ -112,6 +112,8 @@ type ByType<T extends QuestionType> = Extract<Question, { type: T }>;
 export class Catalog {
   /** Hand out own questions before the built-in ones (set from the game settings). */
   ownFirst = false;
+  /** Questions per category in the current game. The ones heard least come first, so topics do not repeat across rounds. */
+  heard: Record<string, number> = {};
 
   constructor(
     public readonly questions: Question[],
@@ -142,9 +144,16 @@ export class Catalog {
 
   private draw<T extends Question>(pool: T[]): T | null {
     if (pool.length === 0) return null;
-    const q = pool[Math.floor(this.random() * pool.length)];
+    const least = Math.min(...pool.map((q) => this.timesHeard(q.categorySlug)));
+    const fresh = pool.filter((q) => this.timesHeard(q.categorySlug) === least);
+    const q = fresh[Math.floor(this.random() * fresh.length)];
     this.used.add(q.id);
+    this.heard[q.categorySlug] = least + 1;
     return q;
+  }
+
+  timesHeard(slug: string): number {
+    return this.heard[slug] ?? 0;
   }
 
   count<T extends QuestionType>(type: T, filter?: (q: ByType<T>) => boolean, unusedOnly = true): number {

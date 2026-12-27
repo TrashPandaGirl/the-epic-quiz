@@ -33,7 +33,7 @@ function PlayerStrip({ v }: { v: TvView }) {
   return (
     <footer ref={ref} className="tv-strip">
       {v.players.map((p) => (
-        <div key={p.id} className={`chip ${chipState(v.stage as S | null, p.id)} ${p.connected ? '' : 'offline'}`}>
+        <div key={p.id} className={`chip ${v.turn?.pid === p.id && !v.turn.over ? 'active' : chipState(v.stage as S | null, p.id)} ${p.connected ? '' : 'offline'}`}>
           <Avatar p={p} />
           <span>{p.name}</span>
           {!v.secretScores && <span className="score num">{fmt(p.score)}</span>}

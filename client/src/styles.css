@@ -12,6 +12,7 @@
   --magenta: #e2459b;
   --good: #34d97b;
   --bad: #ff4d6d;
+  --turn: #cf1b04; /* whoever everybody is waiting for, in every round, on every device. Nothing else is this red. */
   /* Round accent: set per round via body[data-round], so the room sees which game is on. */
   --accent: #7b4dff;
   --accent-ink: var(--text);
@@ -34,6 +35,7 @@ body, [data-round] { --ink: var(--accent-ink); --slab: var(--accent-ink); --show
 body:not([data-round]), [data-round=''] { --slab: var(--bg); } /* outside a round */
 /* Phones take the round's color when it is your move, otherwise one of these (see PhoneLook). */
 body[data-look='own'] { --accent: var(--own); --accent-ink: var(--bg); --slab: var(--bg); }
+body[data-look='turn'] { --accent: var(--turn); --accent-ink: var(--text); --slab: #330600; }
 body[data-look='go'] { --accent: var(--good); --accent-ink: #04210f; --slab: #04210f; }
 body[data-look='off'] { --accent: #0a1440; --accent-ink: var(--text); --slab: #24367f; }
 
@@ -203,7 +205,8 @@ body[data-route='tv'] { font-size: min(1.25vw, 2.222vh); overflow: hidden; }
 .flood-picks .tv-option:nth-child(3) { animation-delay: 0.16s; }
 
 .flood .chip { background: var(--slab); color: var(--text); }
-.flood .chip.active { border-color: var(--text); animation: none; }
+.flood .chip.active { border-color: var(--text); background: var(--turn); animation: none; }
+.flood .chip.active .score { color: var(--text); }
 .flood .chip.done { background: var(--text); color: var(--slab); border-color: var(--text); }
 .flood .chip.done .score { color: var(--slab); }
 .flood .chip .fly { z-index: 1; top: -0.75em; padding: 0 0.3em; background: var(--accent); color: var(--ink); animation: badge 2.6s ease-out forwards; } /* stays on its chip: the lines above are taken */
@@ -397,6 +400,18 @@ body[data-route='tv'] { font-size: min(1.25vw, 2.222vh); overflow: hidden; }
 .phone-show { margin: 0; font: var(--show) min(3.4rem, calc((100vw - 32px) / (var(--len) * var(--show-em))))/1.02 var(--display); font-stretch: var(--show-width); }
 .phone-title { font: var(--show) 1.45rem/1.15 var(--display); font-stretch: var(--show-tag); text-wrap: balance; }
 [data-round='million'] .phone-title { font-stretch: 75%; } /* the longest title line: one row */
+.turnbar { display: flex; align-items: center; gap: 14px; margin-inline: -16px; padding: 10px 16px; background: var(--turn); color: var(--text); animation: pop 0.3s ease-out; }
+.turnbar > div { min-width: 0; display: grid; gap: 2px; }
+.turnbar b { font: 900 1.7rem/1.05 var(--display); font-stretch: 75%; overflow-wrap: anywhere; }
+.turnbar span:not(.avatar) { font-size: 1.1rem; font-weight: 700; }
+.turnbar.mine { padding-block: 0; background: none; }
+.turnbar.mine b { font-size: min(2.9rem, 12.5vw); }
+.turnbar.mine span { font-size: 1.25rem; }
+.turnbar.over { background: var(--slab); animation: none; }
+.turnbar.mine.over { background: none; color: var(--ink); }
+.turnbar.big { flex-direction: column; gap: 12px; margin-block: auto; padding-block: 24px; text-align: center; } /* a band, never the page: a red page means that it is your turn */
+.turnbar.big b { font-size: min(4rem, calc((100vw - 32px) / (var(--len) * 0.62))); }
+.turnbar.big span:not(.avatar) { font-size: 1.5rem; }
 .phone-label { font-weight: 800; }
 .phone-prompt { font-size: 1.25rem; font-weight: 750; line-height: 1.3; }
 .phone-rules { margin: 0; padding-left: 1.1em; display: grid; gap: 10px; font-size: 1.1rem; font-weight: 600; line-height: 1.35; }

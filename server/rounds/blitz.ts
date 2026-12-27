@@ -64,7 +64,7 @@ export const blitz: RoundModule<BlitzState, BlitzOpts> = {
     const cats = ctx.catalog.categories.filter((c) => ctx.catalog.count('mc', (q) => q.categorySlug === c.slug && q.difficulty <= MAX_DIFFICULTY) >= opts.count);
     const s: BlitzState = {
       deadline: null, done: false, stage: 'category', count: opts.count, index: 0, chooser: lastPlace(ctx),
-      categoryOptions: shuffle(cats, ctx.random).slice(0, 3).map((c) => c.slug), category: null, q: null, answers: {}, gained: {},
+      categoryOptions: shuffle(cats, ctx.random).sort((a, b) => ctx.catalog.timesHeard(a.slug) - ctx.catalog.timesHeard(b.slug)).slice(0, 3).map((c) => c.slug), category: null, q: null, answers: {}, gained: {},
     };
     // Enough own questions to fill the round: a category choice would have no effect, so skip it.
     const ownFills = ctx.catalog.ownFirst && ctx.catalog.count('mc', (q) => !!q.own && q.difficulty <= MAX_DIFFICULTY) >= opts.count;
@@ -138,5 +138,6 @@ export const blitz: RoundModule<BlitzState, BlitzOpts> = {
     };
   },
   upNext: (s) => s.stage === 'reveal' && s.index + 1 < s.count,
+  onTurn: (s) => (s.stage === 'category' && s.chooser ? { pid: s.chooser, you: 'Wähl die Kategorie', others: 'wählt die Kategorie' } : null),
   questionId: (s) => s.q?.id ?? null,
 };

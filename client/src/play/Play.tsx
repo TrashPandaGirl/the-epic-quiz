@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
-import type { PlayerView } from '../../../shared/types.ts';
+import { useEffect, useRef, useState } from 'react';
+import type { PlayerView, Turn } from '../../../shared/types.ts';
 import { ceremonyStep, placeGroups } from '../../../shared/ceremony.ts';
 import { newId } from '../link.ts';
 import { serverNow, storage, useConn, useTicker } from '../socket.ts';
@@ -46,8 +46,21 @@ function Waiting({ emoji, over, title, children }: { emoji: string; over?: strin
   return <div className="phone-wait"><div><span className="sign">{emoji}</span>{over && <p>{over}</p>}<h1 className={title.length > 36 ? 'long' : ''}>{title.replaceAll(' · ', '\u00a0· ')}</h1>{children && <p>{children}</p>}</div></div>;
 }
 
+/** Who everybody is waiting for, in the turn's red. On your own phone the whole page is red already. */
+function TurnBar({ t, mine, big }: { t: Turn; mine: boolean; big?: boolean }) {
+  return (
+    <div className={`turnbar ${mine ? 'mine' : ''} ${t.over ? 'over' : ''} ${big ? 'big' : ''}`} role="status">
+      {!mine && <Avatar p={t} size={big ? 3 : 1.6} />}
+      <div><b style={{ '--len': t.name.length } as React.CSSProperties}>{!mine ? t.name : t.over ? t.you : 'Du bist dran!'}</b>{!(mine && t.over) && <span>{mine ? t.you : t.others}</span>}</div>
+    </div>
+  );
+}
+
+const myTurn = (v: PlayerView | null) => !!v?.turn && !v.turn.over && v.turn.pid === v.me?.id;
+
 function phoneLook(v: PlayerView | null): PhoneLook {
   if (!v?.me || v.phase === 'intro') return '';
+  if (myTurn(v)) return 'turn';
   const c = v.phase === 'round' ? v.control : null;
   if (!c || c.ui === 'wait' || (c.ui === 'smart10' && !c.myTurn)) return 'own';
   if (c.ui !== 'buzzer') return '';
@@ -82,6 +95,9 @@ export function Play() {
   useTicker(c?.ui === 'buzzer' && !!c.lockedUntil && serverNow() < c.lockedUntil, 100);
   usePhoneLook(needJoin ? '' : phoneLook(v), v?.me?.color, v?.round?.kind);
 
+  const onTurn = myTurn(v);
+  useEffect(() => { if (onTurn) navigator.vibrate?.([80, 60, 80]); }, [onTurn]);
+
   const join = (name: string, emoji: string, room: string) => {
     request.current = { name, emoji, room, key: newId() };
     setJoining(true);
@@ -104,8 +120,18 @@ export function Play() {
         <ul className="phone-rules">{v.round.rules.map((r) => <li key={r}>{r}</li>)}</ul>
       </>
     );
-  } else if (c?.ui === 'wait') body = <Waiting emoji={me.emoji} over={c.title} title={c.text ?? 'Schau auf den Fernseher.'} />;
-  else if (c) body = <Control key={controlKey(c)} c={c} act={conn.act} deadline={v.paused ? null : v.deadline} />;
+  } else if (c?.ui === 'wait' && v.turn) body = <TurnBar t={v.turn} mine={v.turn.pid === me.id} big />;
+  else if (c?.ui === 'wait') body = <Waiting emoji={me.emoji} over={c.title} title={c.text ?? 'Schau auf den Fernseher.'} />;
+  else if (c) {
+    // The hot seat keeps its line with the level, and whoever guesses along has a question of their own to read.
+    const bar = v.turn && c.ui !== 'hotseat' && (onTurn || c.ui === 'smart10' || c.ui === 'buzzer');
+    body = (
+      <>
+        {bar && <TurnBar t={v.turn!} mine={v.turn!.pid === me.id} />}
+        <Control key={controlKey(c)} c={onTurn && bar ? { ...c, title: '' } : c} act={conn.act} deadline={v.paused ? null : v.deadline} />
+      </>
+    );
+  }
   else if (v.phase === 'end' && placeSecret) body = <Waiting emoji={me.emoji} title="Siegerehrung!">Schau auf den Fernseher.</Waiting>;
   else if (v.phase === 'end') body = <Waiting emoji={me.emoji} title={place === 1 ? 'Du hast gewonnen!' : `Platz ${place}`}>{place > 1 && `von ${v.scores.length} · `}{fmt(me.score)} Punkte</Waiting>;
   else body = <Waiting emoji={me.emoji} title={`Platz ${place}`}>von {v.scores.length} · {fmt(me.score)} Punkte</Waiting>;

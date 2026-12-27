@@ -162,7 +162,7 @@ export const smart10: RoundModule<Smart10State, Smart10Opts> = {
     const each = turnsEach(s.open.length, s.order.length);
     const chips = s.chips[pid] ?? 0;
     const status = st === 'out' ? 'Raus für diese Frage' : st === 'passed' ? `Fertig – ${chips} ${chips === 1 ? 'Chip' : 'Chips'} sicher`
-      : s.turn === pid ? (s.stage === 'turn' ? `Du bist dran!${each > 1 ? ` Zug ${turnsTaken(s, pid) + 1} von ${each}` : ''}` : 'Richtig!') : `${ctx.name(s.turn ?? '')} ist dran`;
+      : each === 1 ? '' : s.stage === 'turn' && s.turn === pid ? `Zug ${turnsTaken(s, pid) + 1} von ${each}` : `Noch ${each - turnsTaken(s, pid)} ${each - turnsTaken(s, pid) === 1 ? 'Zug' : 'Züge'} für dich`;
     return {
       ui: 'smart10', title, prompt: s.q.prompt, answerKind: s.q.answerKind, choices: s.q.choices,
       items: s.q.items.map((it, i) => ({ label: it.label, open: s.open[i] })),
@@ -179,6 +179,11 @@ export const smart10: RoundModule<Smart10State, Smart10Opts> = {
         { label: 'Frage ersetzen', action: { type: 'skip' as const } },
       ];
     return { title: `Zehn auf einen Streich ${s.index + 1}/${s.count}`, lines, buttons };
+  },
+  onTurn(s) {
+    if (s.stage === 'turn' && s.turn) return { pid: s.turn, you: 'Wähl ein Feld', others: 'wählt ein Feld' };
+    if (s.stage === 'turn-reveal' && s.last) return { pid: s.last.pid, you: s.last.correct ? 'Richtig!' : 'Leider falsch', others: s.last.correct ? 'lag richtig' : 'lag falsch', over: true };
+    return null;
   },
   upNext: (s) => s.stage === 'question-end' && s.index + 1 < s.count,
   turn: (s) => s.open.filter(Boolean).length + Object.values(s.status).filter((x) => x === 'passed').length,

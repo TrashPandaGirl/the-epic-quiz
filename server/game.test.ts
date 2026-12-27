@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Game } from './game.ts';
+import { Game, PLAYER_COLORS } from './game.ts';
 import { fakeCatalog, seeded } from './testing/fakeCatalog.ts';
 import { applyPhaseMultipliers, buildPlan } from './plan.ts';
 import { SCORING, blitzPoints, estimatePoints, millionBank, millionSafeAmount } from './scoring.ts';
@@ -298,9 +298,11 @@ describe('smart10', () => {
     const items = r().q.items;
     const right = (i: number) => items[i].answer;
     const status = () => (game.playerView(first).control as any).status;
-    expect(status()).toBe('Du bist dran! Zug 1 von 5');
+    expect(status()).toBe('Zug 1 von 5');
+    expect(game.playerView(second).turn).toMatchObject({ pid: first, others: 'wählt ein Feld', over: false });
     game.playerAction(first, { type: 'smart10', item: 0, answer: right(0) });
-    expect(status()).toBe('Richtig!');
+    expect(status()).toBe('Noch 4 Züge für dich');
+    expect(game.playerView(first).turn).toMatchObject({ pid: first, you: 'Richtig!', over: true });
     c.advance(4000);
     expect(r().turn).toBe(second);
     game.playerAction(second, { type: 'smart10', item: 1, answer: !right(1) });
@@ -412,6 +414,62 @@ describe('q1', () => {
     advance((Q.finalSeconds - 3) * 1000);
     for (const id of ids) game.playerAction(id, { type: 'q1', answer: 0, falseHint: null });
     expect(r().deadline - now()).toBe(3000);
+  });
+});
+
+describe('who is on turn', () => {
+  it('blitz: the chooser of the category, then nobody', () => {
+    const { game, r, ids } = setup(3, 'blitz');
+    expect(game.playerView(ids[0]).turn).toMatchObject({ pid: r().chooser, others: 'wählt die Kategorie' });
+    game.playerAction(r().chooser, { type: 'category', index: 0 });
+    expect(game.tvView('', '').turn).toBeNull();
+  });
+  it('board: the chooser, then whoever buzzed', () => {
+    const { game, r, ids, advance } = setup(3, 'board');
+    expect(game.tvView('', '').turn).toMatchObject({ pid: r().chooser, you: 'Wähl ein Feld' });
+    const [col, row] = [0, r().cells[0][0].dd ? 1 : 0];
+    game.playerAction(r().chooser, { type: 'cell', col, row });
+    expect(game.tvView('', '').turn).toBeNull();
+    while (r().stage === 'reading') advance(1000);
+    game.playerAction(ids[1], { type: 'buzz', reaction: 200 });
+    for (let i = 0; i < 10 && r().stage === 'open'; i++) advance(500);
+    expect(game.tvView('', '').turn).toMatchObject({ pid: ids[1], others: 'antwortet' });
+  });
+  it('no player has the red of the turn, not even from an older saved game', () => {
+    const { game } = setup(10);
+    expect(new Set(game.state.players.map((p) => p.color)).size).toBe(10);
+    game.state.players[0].color = '#ff5d73';
+    const again = new Game({ catalog: fakeCatalog(1) }, JSON.parse(JSON.stringify(game.state)));
+    expect(PLAYER_COLORS).toContain(again.state.players[0].color);
+    expect(new Set(again.state.players.map((p) => p.color)).size).toBe(10);
+  });
+});
+
+describe('topics do not repeat across rounds', () => {
+  it('two boards and a tempo round share no category while there are enough', () => {
+    const catalog = fakeCatalog(5, 20);
+    const game = new Game({ catalog, now: () => 1, random: seeded(9) });
+    game.join('A', '🙂');
+    game.hostAction({ type: 'start', settings: { mode: 'ultimate', length: 'medium', shuffle: false, disabled: [] } });
+    const { heard } = catalog;
+    for (let c = 0; c < 6; c++) heard[`kat${c}`] = 5; // the first board
+    game.state.roundIndex = game.state.plan.findLastIndex((p) => p.kind === 'board');
+    game.hostAction({ type: 'next' });
+    const slugs = (game.state.round as any).categories.map((k: { slug: string }) => k.slug);
+    expect(slugs.filter((s: string) => Number(s.slice(3)) < 6)).toEqual([]);
+  });
+  it('questions come from the categories heard least; a new game starts from zero, a restart keeps the count', () => {
+    const catalog = fakeCatalog(5, 10);
+    const seen = Array.from({ length: 10 }, () => catalog.take('q1')!.categorySlug);
+    expect(new Set(seen).size).toBe(10);
+    const game = new Game({ catalog, random: seeded(2) });
+    game.join('A', '🙂');
+    game.hostAction({ type: 'start', settings: { mode: 'q1', length: 'short', shuffle: false, disabled: [] } });
+    expect(catalog.heard).toEqual({});
+    game.hostAction({ type: 'next' });
+    const next = fakeCatalog(1);
+    new Game({ catalog: next }, JSON.parse(JSON.stringify(game.state)));
+    expect(Object.values(next.heard)).toEqual([1]);
   });
 });
 

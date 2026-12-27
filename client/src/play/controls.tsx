@@ -67,7 +67,7 @@ function LockBar({ deadline, hint, label, sub, onLock, done }: {
 function Head({ title, prompt }: { title: string; prompt?: string }) {
   return (
     <>
-      <div className="phone-title">{title}</div>
+      {title && <div className="phone-title">{title}</div>}
       {prompt && <div className="phone-prompt">{prompt}</div>}
     </>
   );

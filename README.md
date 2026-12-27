@@ -88,6 +88,10 @@ Im Ultimate-Modus zählt die erste Hälfte ×1, die zweite ×1,5, die letzte Run
 
 **Siegerehrung:** Nach dem Finale verschwinden die Punktestände, dann deckt der Fernseher die Plätze von hinten auf. Die Handys zeigen den eigenen Platz erst, wenn er am Fernseher dran war. Das Tempo steht in `shared/ceremony.ts`.
 
+**Wer ist dran?** Rot heißt in jeder Runde: Auf diese Person warten alle. Ihr ganzes Handy wird rot, auf den anderen Handys steht ihr Name in einem roten Balken, am Fernseher ist ihr Schild rot. Kein Spieler hat Rot als eigene Farbe.
+
+**Abwechslung:** Fragen und Board-Kategorien kommen zuerst aus den Themen, die in diesem Spiel am seltensten dran waren. Eigene Fragen haben weiterhin Vorrang.
+
 **Eigene Reihenfolge:** Im Panel unter „Ablauf“ die Runden mit ▲▼ verschieben. Das Finale bleibt am Ende, die Multiplikatoren richten sich nach der Position.
 
 **Einloggen:** In jeder Runde gleich: antippen, dann unten in der Leiste bestätigen (Gold = noch offen, Grün = eingeloggt). Wer das vergisst, verliert nichts: Bei Zeitablauf zählt die Auswahl. Ausnahmen sind der heiße Stuhl (Ausstieg mit dem erreichten Betrag) und „Zehn auf einen Streich“ (Passen). Bei Tempo und beim Mitraten zählt der Tipp sofort. Bei „Ein Hinweis ist falsch“ lässt sich der falsche Hinweis auch nach dem Einloggen bis zur Auflösung markieren.

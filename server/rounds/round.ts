@@ -48,6 +48,9 @@ export interface RoundModule<S extends RoundStateBase = any, O = any> {
   upNext?(s: S): boolean;
   /** Tells turns within one question apart, so a delayed action never counts for a later turn. */
   turn?(s: S): string | number;
+  /** The one player everybody is waiting for, if any. `you` is what to do, `others` completes the sentence after the name.
+   *  `over`: just done, the result is on the screen. All devices mark this player in the same color. */
+  onTurn?(s: S, ctx: RoundCtx): { pid: string; you: string; others: string; over?: boolean } | null;
   /** Question currently on screen (for the host's "melden" button). */
   questionId(s: S): string | null;
 }

@@ -122,6 +122,9 @@ export interface HostRoundView { title: string; lines: string[]; answer?: string
 /** Round-specific TV payload; each round kind has its own shape (see client/src/tv). */
 export interface TvRoundView { kind: RoundKind; [k: string]: unknown }
 
+/** The one player everybody is waiting for. Red on every device: all of this player's phone, a bar on the others, a tile on the TV. */
+export interface Turn { pid: string; name: string; emoji: string; color: string; you: string; others: string; over: boolean }
+
 export interface CommonView {
   serverNow: number;
   /** Server time at which every device switches to this screen; in the past = at once. */
@@ -150,6 +153,7 @@ export interface CommonView {
   /** Without a host: when the game moves on by itself, or null. */
   autoNextAt: number | null;
   awards: AwardFx[];
+  turn: Turn | null;
   /** When the game ended; the ceremony runs from here (shared/ceremony.ts). Null before the end. */
   endedAt: number | null;
   /** Totals stay hidden between the judged finale and the ceremony, so nobody can read the winner early. */
@@ -164,7 +168,7 @@ export interface TvView extends CommonView {
   before: Record<string, number> | null;
 }
 /** Only what a phone draws: it is sent again whenever it changes, and small messages survive bad reception. */
-export interface PlayerView extends Pick<CommonView, 'serverNow' | 'showAt' | 'held' | 'holdMs' | 'screen' | 'ticket' | 'phase' | 'paused' | 'roundIndex' | 'roundCount' | 'deadline' | 'endedAt' | 'secretScores'> {
+export interface PlayerView extends Pick<CommonView, 'serverNow' | 'showAt' | 'held' | 'holdMs' | 'screen' | 'ticket' | 'phase' | 'paused' | 'roundIndex' | 'roundCount' | 'deadline' | 'turn' | 'endedAt' | 'secretScores'> {
   role: 'player';
   /** `rules` only while the round is introduced. */
   round: { kind: RoundKind; title: string; multiplier: number; rules: string[] } | null;

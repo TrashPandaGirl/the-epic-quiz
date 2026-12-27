@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import type {
-  AwardFx, CommonView, FxEvent, GameSettings, HostAction, HostView, PlayerAction, PlayerInfo, PlayerView, TvView,
+  AwardFx, CommonView, FxEvent, GameSettings, HostAction, HostView, PlayerAction, PlayerInfo, PlayerView, Turn, TvView,
 } from '../shared/types.ts';
 import type { Catalog } from './questions.ts';
 import { buildPlan, type RoundSpec } from './plan.ts';
@@ -17,7 +17,8 @@ import { finale } from './rounds/finale.ts';
 
 export const ROUNDS: Record<RoundSpec['kind'], RoundModule> = { blitz, estimate, board, million, smart10, q1, finale };
 
-export const PLAYER_COLORS = ['#ff5d73', '#ffb347', '#ffe066', '#7bd389', '#4dd4e8', '#6c8cff', '#b388ff', '#ff8ad8', '#c9f26b', '#ff9e7a'];
+/** No red: that belongs to whoever is on turn (--turn in styles.css). */
+export const PLAYER_COLORS = ['#ffb347', '#ffe066', '#7bd389', '#4dd4e8', '#6c8cff', '#b388ff', '#ff8ad8', '#c9f26b', '#e6d3b3', '#c99a6e'];
 
 interface Player { id: string; token: string; name: string; emoji: string; color: string; score: number }
 
@@ -47,6 +48,8 @@ export interface GameState {
   auto?: { key: string; at: number } | null;
   /** When the phase became 'end'. */
   endedAt?: number;
+  /** Questions per category in this game, see Catalog.heard. */
+  heard?: Record<string, number>;
   /** Scores when the current round began. */
   roundScores?: Record<string, number>;
 }
@@ -125,6 +128,13 @@ export class Game {
       roundIndex: 0, round: null, pausedAt: null, awards: [], awardSeq: 0, tiebreakDone: false,
     };
     this.catalog.ownFirst = this.state.settings.ownFirst !== false;
+    this.catalog.heard = this.state.heard ??= {};
+    for (const p of this.state.players) if (!PLAYER_COLORS.includes(p.color)) p.color = this.freeColor(); // saved with an older palette
+  }
+
+  private freeColor(): string {
+    const used = new Set(this.state.players.map((p) => p.color));
+    return PLAYER_COLORS.find((c) => !used.has(c)) ?? PLAYER_COLORS[this.state.players.length % PLAYER_COLORS.length];
   }
 
   // ---------- players ----------
@@ -135,9 +145,7 @@ export class Game {
     const clean = name.trim().slice(0, 16) || 'Spieler';
     let unique = clean;
     for (let i = 2; this.state.players.some((p) => p.name.toLowerCase() === unique.toLowerCase()); i++) unique = `${clean} ${i}`;
-    const used = new Set(this.state.players.map((p) => p.color));
-    const color = PLAYER_COLORS.find((c) => !used.has(c)) ?? PLAYER_COLORS[this.state.players.length % PLAYER_COLORS.length];
-    const p: Player = { id: id(), token: key ?? id(16), name: unique, emoji: emoji.slice(0, 8) || '🙂', color, score: 0 };
+    const p: Player = { id: id(), token: key ?? id(16), name: unique, emoji: emoji.slice(0, 8) || '🙂', color: this.freeColor(), score: 0 };
     this.state.players.push(p);
     this.fxSink('join');
     return p;
@@ -502,6 +510,7 @@ export class Game {
         s.settings = a.settings;
         this.catalog.ownFirst = a.settings.ownFirst !== false;
         s.plan = plan;
+        this.catalog.heard = s.heard = {};
         s.roundIndex = 0;
         s.round = null;
         s.tiebreakDone = false;
@@ -567,6 +576,13 @@ export class Game {
   }
 
   // ---------- views ----------
+  private turn(): Turn | null {
+    const s = this.state;
+    const t = s.phase === 'round' && s.round ? this.module!.onTurn?.(s.round, this.ctx()) : null;
+    const p = t && this.player(t.pid);
+    return t && p ? { pid: p.id, name: p.name, emoji: p.emoji, color: p.color, you: t.you, others: t.others, over: !!t.over } : null;
+  }
+
   private common(): CommonView {
     const s = this.state;
     const spec = this.spec;
@@ -594,6 +610,7 @@ export class Game {
       noHost,
       autoNextAt: s.auto?.at ?? null,
       awards: s.awards.slice(-12),
+      turn: this.turn(),
       endedAt: s.phase === 'end' ? s.endedAt ?? 0 : null,
       secretScores: s.phase === 'round' && spec?.kind === 'finale' && ['judging', 'reveal'].includes(this.roundStage() ?? ''),
     };
@@ -610,9 +627,9 @@ export class Game {
     const p = this.player(pid);
     let control: PlayerView['control'] = null;
     if (p && s.phase === 'round' && s.round) control = this.module!.player(s.round, pid, this.ctx());
-    const { serverNow, showAt, held, holdMs, screen, ticket, phase, paused, roundIndex, roundCount, round, deadline, endedAt, secretScores } = this.common();
+    const { serverNow, showAt, held, holdMs, screen, ticket, phase, paused, roundIndex, roundCount, round, deadline, turn, endedAt, secretScores } = this.common();
     return {
-      role: 'player', serverNow, showAt, held, holdMs, screen, ticket, phase, paused, roundIndex, roundCount, deadline, endedAt, secretScores,
+      role: 'player', serverNow, showAt, held, holdMs, screen, ticket, phase, paused, roundIndex, roundCount, deadline, turn, endedAt, secretScores,
       round: round && { kind: round.kind, title: round.title, multiplier: round.multiplier, rules: phase === 'intro' ? round.rules : [] },
       me: p ? { id: p.id, name: p.name, emoji: p.emoji, color: p.color, score: p.score } : null,
       scores: s.players.map((x) => x.score).sort((a, b) => b - a),

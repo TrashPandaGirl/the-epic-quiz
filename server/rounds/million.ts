@@ -315,6 +315,11 @@ export const million: RoundModule<MillionState, MillionOpts> = {
       selected: s.playAlong[pid] ?? null, live: true, locked: s.stage === 'locked', hint: `+${fmt(Math.round(M.playAlong * ctx.multiplier))} wenn richtig – geheim`,
     };
   },
+  onTurn(s) {
+    if (s.stage === 'question' && s.hot) return { pid: s.hot, you: 'Heißer Stuhl', others: 'sitzt auf dem heißen Stuhl' };
+    if (s.stage === 'phone' && s.friend) return { pid: s.friend, you: 'Hilf am Telefon', others: 'hilft am Telefon' };
+    return null;
+  },
   host(s, ctx) {
     if (s.stage === 'fastest') {
       return {
