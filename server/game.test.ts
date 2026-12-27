@@ -754,6 +754,8 @@ describe('faire Zeiten bei langsamer Leitung', () => {
     const c = setup(n, mode);
     c.game.connected = new Set(c.ids);
     c.ids.forEach((id, i) => c.game.lag.set(id, i === 0 ? 600 : 0));
+    c.game.reachable = () => true;
+    c.game.cleared.set(c.ids[0], 0); // the others cannot be asked, so nobody waits for them
     return c;
   }
 
@@ -771,14 +773,28 @@ describe('faire Zeiten bei langsamer Leitung', () => {
     c.game.playerAction(c.r().chooser, { type: 'category', index: 0 });
     c.advance(12_000);
     expect(c.r().stage).toBe('question');
+    expect(c.game.awaited()).toEqual([c.ids[0]]);
     c.advance(500); c.game.playerAction(c.ids[0], { type: 'choose', index: c.r().q.correct, reaction: 11_900 });
     expect(c.score(c.ids[0])).toBe(0);
     c.advance(100); // nobody left to wait for
     expect(c.r().stage).toBe('reveal');
     expect(c.score(c.ids[0])).toBe(101);
-    c.game.lag.set(c.ids[0], 60_000);
     c.advance(SCORING.revealSeconds * 1000);
-    c.advance(12_000 + L.graceMaxMs);
+    c.advance(12_000 + L.graceMaxMs - 1);
+    expect(c.r().stage).toBe('question');
+    c.advance(1);
+    expect(c.r().stage).toBe('reveal');
+  });
+  it('a phone that has answered after the end cannot send anything more, and one that left is not waited for', () => {
+    const c = far('blitz');
+    c.game.playerAction(c.r().chooser, { type: 'category', index: 0 });
+    c.game.cleared.set(c.ids[1], 0);
+    c.advance(12_000);
+    c.game.cleared.set(c.ids[0], c.now());
+    expect(c.game.playerAction(c.ids[0], { type: 'choose', index: 0, reaction: 1 })).toBe(false);
+    expect(c.game.awaited()).toEqual([c.ids[1]]);
+    c.game.reachable = () => false;
+    c.advance(0);
     expect(c.r().stage).toBe('reveal');
   });
   it('a pause does not count, and nobody can claim more than the connection explains', () => {
@@ -835,6 +851,7 @@ describe('faire Zeiten bei langsamer Leitung', () => {
     c.advance(400); c.game.playerAction(c.ids[1], { type: 'buzz', reaction: 400 });
     c.advance(550);
     expect(c.r().stage).toBe('open');
+    expect(c.game.deadline()! - c.r().deadline).toBe(L.graceBuzzerMs);
     c.game.playerAction(c.ids[0], { type: 'buzz', reaction: 350 });
     c.advance(SCORING.board.buzzWindowMs);
     expect(c.r().buzzed).toBe(c.ids[0]);
@@ -857,5 +874,274 @@ describe('between rounds', () => {
     game.hostAction({ type: 'undo' });
     game.hostAction({ type: 'undo' });
     expect(tv()).toMatchObject({ phase: 'scores', before: { [a]: 0, [b]: 0 } });
+  });
+});
+
+describe('gemeinsamer Zeitpunkt', () => {
+  const LEAD = 400;
+  function shared(n: number, mode: GameMode, extra: Partial<GameSettings> = {}) {
+    const g = setup(0, mode, extra);
+    g.game.lead = LEAD;
+    const ids = Array.from({ length: n }, (_, i) => g.game.join(`P${i}`, '🙂').id);
+    ids.forEach((id) => g.game.connected.add(id));
+    g.game.hostAction({ type: 'start', settings: { mode, length: 'short', shuffle: false, disabled: [], ...extra } });
+    g.game.hostAction({ type: 'next' });
+    return { ...g, ids };
+  }
+
+  it('TV and phones get the same moment, the host sees everything at once', () => {
+    const { game, ids, now } = shared(2, 'estimate');
+    expect(game.tvView('', '').showAt).toBe(now() + LEAD);
+    for (const id of ids) expect(game.playerView(id).showAt).toBe(now() + LEAD);
+    expect(game.hostView('').showAt).toBe(0);
+  });
+
+  it('the time to answer starts when the question is visible', () => {
+    const { game, ids, r, now, advance, score } = shared(2, 'blitz');
+    game.playerAction(r().chooser, { type: 'category', index: 0 });
+    expect(r().deadline).toBe(now() + LEAD + SCORING.blitz.seconds * 1000);
+    advance(LEAD + 1000);
+    for (const id of ids) game.playerAction(id, { type: 'choose', index: r().q.correct, reaction: 1000 });
+    expect(score(ids[0])).toBe(blitzPoints(11_000, 12_000));
+    expect(game.tvView('', '').showAt).toBe(now() + LEAD); // the solution comes together, too
+  });
+
+  it('answers that do not change the screen for everybody are shown at once', () => {
+    const { game, ids, r, now, advance } = shared(2, 'blitz');
+    game.playerAction(r().chooser, { type: 'category', index: 0 });
+    advance(LEAD + 1000);
+    game.playerAction(ids[0], { type: 'choose', index: 0, reaction: 900 });
+    expect(game.playerView(ids[0]).showAt).toBeLessThan(now());
+  });
+
+  it('buzzer: pressing between the opening and green is a false start with its full lock', () => {
+    const { game, ids, r, now } = shared(2, 'board');
+    game.playerAction(r().chooser, { type: 'cell', col: 0, row: 0 });
+    game.playerAction(ids[0], { type: 'buzz', reaction: null }); // while reading
+    game.hostAction({ type: 'next' }); // open now
+    const green = now() + LEAD;
+    expect(r().openedAt).toBe(green);
+    game.playerAction(ids[1], { type: 'buzz', reaction: null }); // before green
+    expect(r().buzzes).toEqual([]);
+    for (const id of ids) expect(r().lockedUntil[id]).toBe(green + SCORING.board.earlyBuzzLockMs);
+  });
+});
+
+describe('Bereit-Check und Vorausschicken', () => {
+  const READY = SCORING.ready;
+  const TRIP = 100;
+  /** Like on the server: devices confirm their screens. The first screen of the round is already visible. */
+  function live(n: number, mode: GameMode, extra: Partial<GameSettings> = {}) {
+    const g = setup(0, mode, extra);
+    g.game.waits = true;
+    g.game.trip = TRIP;
+    g.game.tvs.add('tv:1');
+    const ids = Array.from({ length: n }, (_, i) => g.game.join(`P${i}`, '🙂').id);
+    ids.forEach((id) => g.game.connected.add(id));
+    const all = ['tv:1', ...ids];
+    const arrive = (keys = all) => keys.forEach((k) => g.game.arrived(k, g.game.state.screen!));
+    g.game.hostAction({ type: 'start', settings: { mode, length: 'short', shuffle: false, disabled: [], ...extra } });
+    g.game.hostAction({ type: 'next' });
+    return { ...g, ids, all, arrive };
+  }
+
+  it('a new question stays hidden until everybody has it, then the time starts', () => {
+    const { game, ids, r, now, advance, arrive } = live(2, 'estimate');
+    expect(game.playerView(ids[0])).toMatchObject({ held: true });
+    advance(700);
+    arrive(['tv:1', ids[0]]);
+    expect(game.waitingFor()).toEqual(['P1']);
+    expect(game.playerView(ids[0]).held).toBe(true);
+    arrive([ids[1]]);
+    expect(game.playerView(ids[0])).toMatchObject({ held: false, showAt: now() + TRIP });
+    expect(r().deadline).toBe(now() + TRIP + SCORING.estimate.seconds * 1000);
+  });
+
+  it('waits only so long, and not again for whoever is still missing', () => {
+    const { game, ids, r, now, advance, arrive } = live(2, 'estimate');
+    arrive(['tv:1', ids[0]]);
+    advance(READY.question - 1);
+    expect(game.state.gate).not.toBeNull();
+    advance(1);
+    expect(game.playerView(ids[0])).toMatchObject({ held: false, showAt: now() + TRIP });
+    expect(r().deadline).toBe(now() + TRIP + SCORING.estimate.seconds * 1000);
+    advance(TRIP);
+    game.hostAction({ type: 'skip' }); // another question
+    expect(game.waitingFor()).toEqual(['P0', 'Fernseher']);
+    arrive([ids[1]]); // back again
+    arrive(['tv:1', ids[0]]);
+    game.hostAction({ type: 'skip' });
+    expect(game.waitingFor()).toEqual(['P0', 'P1', 'Fernseher']);
+  });
+
+  it('the host can go on without the missing ones; "next" never skips a question nobody has seen', () => {
+    for (const type of ['goAhead', 'next'] as const) {
+      const { game, r, now } = live(2, 'estimate');
+      game.hostAction({ type });
+      expect(game.state.gate).toBeNull();
+      expect(game.state.showAt).toBe(now() + TRIP);
+      expect(r().stage).toBe('question');
+    }
+  });
+
+  it('a removed player does not hold up the game', () => {
+    const { game, ids, arrive } = live(2, 'estimate');
+    arrive(['tv:1', ids[0]]);
+    game.hostAction({ type: 'kick', pid: ids[1] });
+    expect(game.state.gate).toBeNull();
+  });
+
+  it('solutions are neither held nor sent ahead', () => {
+    const { game, ids, r, now, advance, arrive } = live(2, 'estimate');
+    arrive();
+    advance(TRIP + SCORING.estimate.seconds * 1000 - 1);
+    expect(r().stage).toBe('question');
+    advance(1);
+    expect(r().stage).toBe('reveal');
+    expect(game.playerView(ids[0])).toMatchObject({ held: false, showAt: now() });
+  });
+
+  it('the buzzer is prepared while everybody reads and turns green at the planned moment', () => {
+    const { game, ids, r, now, advance, arrive } = live(2, 'board');
+    arrive(); advance(TRIP);
+    game.playerAction(r().chooser, { type: 'cell', col: 0, row: 0 });
+    arrive(); advance(TRIP);
+    const green = r().openAt;
+    advance(green - READY.aheadMs - now());
+    expect(r().stage).toBe('open');
+    expect(game.playerView(ids[0])).toMatchObject({ held: true, showAt: green });
+    expect(game.hostView('').showAt).toBe(green); // nor does the host's panel run ahead
+    arrive();
+    expect(game.playerView(ids[0])).toMatchObject({ held: false, showAt: green });
+    advance(500);
+    game.playerAction(ids[0], { type: 'buzz', reaction: 40 }); // much too early, whatever the phone says
+    expect(r().buzzes).toEqual([]);
+    expect(r().lockedUntil[ids[0]]).toBe(green + SCORING.board.earlyBuzzLockMs);
+    advance(green - now() + 300);
+    game.playerAction(ids[1], { type: 'buzz', reaction: 290 });
+    expect(r().buzzes).toEqual([{ pid: ids[1], ms: 290 }]);
+  });
+
+  it('"open the buzzer now" also works once it is prepared', () => {
+    const { game, r, now, advance, arrive } = live(2, 'board');
+    arrive(); advance(TRIP);
+    game.playerAction(r().chooser, { type: 'cell', col: 0, row: 0 });
+    arrive(); advance(TRIP);
+    advance(r().openAt - READY.aheadMs - now());
+    arrive();
+    game.hostAction({ type: 'next' });
+    expect(r()).toMatchObject({ stage: 'open', openedAt: now() + TRIP, deadline: now() + TRIP + SCORING.board.buzzSeconds * 1000 });
+  });
+
+  it('a prepared hint does not lower the points before it appears, nor is it skipped', () => {
+    const { game, ids, r, now, advance, arrive } = live(2, 'q1');
+    arrive(); advance(TRIP);
+    advance(SCORING.q1.hintSeconds * 1000 - READY.aheadMs);
+    expect(r().shown).toBe(2);
+    const visible = game.state.showAt!;
+    expect(visible).toBe(now() + READY.aheadMs);
+    for (const id of ids) game.playerAction(id, { type: 'q1', answer: 0, falseHint: null, shown: 1 });
+    expect(r().locks[ids[0]].shown).toBe(1);
+    expect(r().shown).toBe(2);
+    expect(r().deadline).toBe(visible + SCORING.q1.fastHintSeconds * 1000);
+  });
+
+  it('without a host the next question is there before the solution leaves the screen', () => {
+    const { game, ids, r, now, advance, arrive } = live(2, 'estimate', { noHost: true });
+    arrive(); advance(TRIP);
+    for (const id of ids) game.playerAction(id, { type: 'number', value: 5 });
+    const due = game.tvView('', '').autoNextAt!;
+    expect(due).toBe(now() + SCORING.noHost.revealSeconds * 1000);
+    advance(due - READY.aheadMs - now());
+    expect(r()).toMatchObject({ stage: 'question', index: 1 });
+    arrive();
+    expect(game.state.showAt).toBe(due);
+    expect(r().deadline).toBe(due + SCORING.estimate.seconds * 1000);
+  });
+
+  it('a pause stops the waiting; afterwards everything is as far away as before', () => {
+    const { game, ids, now, advance, arrive } = live(2, 'estimate');
+    arrive(['tv:1', ids[0]]);
+    advance(1000);
+    game.hostAction({ type: 'pause' });
+    advance(60_000);
+    arrive([ids[1]]);
+    expect(game.playerView(ids[0])).toMatchObject({ held: true, paused: true });
+    game.hostAction({ type: 'resume' });
+    expect(game.playerView(ids[0])).toMatchObject({ held: false, paused: false, showAt: now() + TRIP });
+  });
+
+  it('a late tap counts for its own question only', () => {
+    const { game, ids, r, advance, arrive } = live(2, 'estimate');
+    arrive(); advance(TRIP);
+    const { ticket } = game.playerView(ids[0]);
+    expect(game.playerAction(ids[0], { type: 'number', value: 5 }, ticket)).toBe(true);
+    game.hostAction({ type: 'skip' });
+    expect(game.playerAction(ids[1], { type: 'number', value: 5 }, ticket)).toBe(false);
+    expect(r().guesses).toEqual({});
+  });
+
+  it('after a broken connection the time still counts from the tap, as far as the server saw it break', () => {
+    const { game, ids, r, now, advance, arrive } = live(2, 'blitz');
+    arrive(); advance(TRIP);
+    game.playerAction(r().chooser, { type: 'category', index: 0 });
+    arrive(); advance(game.state.showAt! - now() + 6000);
+    game.outage.set(ids[0], 5000);
+    for (const id of ids) game.playerAction(id, { type: 'choose', index: 0, reaction: 1200 });
+    expect(r().answers[ids[0]].msLeft).toBe(12_000 - 1200);
+    expect(r().answers[ids[1]].msLeft).toBe(12_000 - 5500); // was never gone: only the usual allowance
+  });
+
+  it('phones get nothing they do not draw', () => {
+    const { game, ids, r, now, advance, arrive } = live(3, 'blitz');
+    arrive(); advance(TRIP);
+    game.playerAction(r().chooser, { type: 'category', index: 0 });
+    arrive(); advance(game.state.showAt! - now() + 1000);
+    const before = game.playerView(ids[2]);
+    game.playerAction(ids[0], { type: 'choose', index: 0 });
+    expect(game.playerView(ids[2])).toEqual(before); // others' answers are no news for this phone
+    expect(JSON.stringify(before).length).toBeLessThan(900);
+  });
+
+  it('without any phone the clock stands still, and nobody loses time', () => {
+    const { game, ids, r, now, advance, arrive } = live(2, 'estimate');
+    arrive(); advance(TRIP);
+    advance(10_000);
+    const left = r().deadline - now();
+    expect(game.phonesGone()).toBe(true);
+    expect(game.tvView('', '')).toMatchObject({ paused: true, noPhones: true });
+    advance(60_000);
+    expect(r().stage).toBe('question');
+    expect(game.phonesBack()).toBe(true);
+    expect(r().deadline - now()).toBe(left);
+    expect(game.runningSince(now() - 65_000)).toBe(5000); // the pause does not count as being cut off
+    expect(game.phonesBack()).toBe(false);
+  });
+
+  it('a tap that arrives first ends that pause and counts; a pause by the host stays', () => {
+    const { game, ids, r, advance, arrive } = live(2, 'estimate');
+    arrive(); advance(TRIP);
+    game.phonesGone();
+    advance(5000);
+    expect(game.playerAction(ids[0], { type: 'number', value: 7 })).toBe(true);
+    expect(r().guesses[ids[0]]).toBe(7);
+    game.hostAction({ type: 'pause' });
+    expect(game.phonesGone()).toBe(false);
+    expect(game.phonesBack()).toBe(false);
+    expect(game.playerAction(ids[0], { type: 'number', value: 8 })).toBe(false);
+  });
+
+  it('nothing to stop where no clock is running', () => {
+    const { game } = setup(2);
+    game.hostAction({ type: 'toLobby' });
+    expect(game.phonesGone()).toBe(false);
+  });
+
+  it('asking to join twice with the same key makes one player', () => {
+    const { game } = setup(0);
+    const key = 'ab'.repeat(12);
+    expect(game.join('Tobi', '🦊', key)).toBe(game.join('Tobi', '🦊', key));
+    expect(game.byToken(key)?.name).toBe('Tobi');
+    expect(game.join('Tobi', '🦊').name).toBe('Tobi 2');
   });
 });

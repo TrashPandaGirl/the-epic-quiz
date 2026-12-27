@@ -20,8 +20,14 @@ export interface RoundCtx {
   name(pid: string): string;
   /** Measured delay (there and back) of this player's phone in ms, 0 when unknown. */
   lag(pid: string): number;
+  /** How long this phone was cut off right before its current message, in ms. */
+  outage(pid: string): number;
   /** Adds base × multiplier points (or exactly `base` when raw). Returns the applied delta. */
   award(pid: string, base: number, opts?: { raw?: boolean }): number;
+  /** A moment everybody should see together (question, green buzzer, solution): all devices switch to the new screen
+   *  at the returned time, a little ahead of now. Whatever starts with that screen counts from there.
+   *  With `wait` the game first makes sure that every device has it; the times of the round move along (shiftTimes). */
+  show(wait?: 'question' | 'buzzer'): number;
   fx(sound: FxEvent['sound']): void;
 }
 
@@ -37,8 +43,23 @@ export interface RoundModule<S extends RoundStateBase = any, O = any> {
   tv(s: S, ctx: RoundCtx): TvRoundView;
   player(s: S, pid: string, ctx: RoundCtx): PlayerControl;
   host(s: S, ctx: RoundCtx): HostRoundView;
+  /** The next step that happens by itself brings a new question, hint or the green buzzer: it may be sent to the
+   *  devices ahead of time. Never for steps that carry a solution. */
+  upNext?(s: S): boolean;
+  /** Tells turns within one question apart, so a delayed action never counts for a later turn. */
+  turn?(s: S): string | number;
   /** Question currently on screen (for the host's "melden" button). */
   questionId(s: S): string | null;
+}
+
+/** Moves every point in time a round remembers, after a pause or when a shared screen comes later than planned. */
+export function shiftTimes(s: RoundStateBase, ms: number) {
+  const t = s as RoundStateBase & { openAt?: number | null; openedAt?: number; shownAt?: number[]; lockedUntil?: Record<string, number> };
+  if (t.deadline !== null) t.deadline += ms;
+  if (t.openAt) t.openAt += ms;
+  if (t.openedAt) t.openedAt += ms;
+  if (t.shownAt) t.shownAt = t.shownAt.map((x) => x + ms);
+  if (t.lockedUntil) for (const pid of Object.keys(t.lockedUntil)) t.lockedUntil[pid] += ms;
 }
 
 export const ROUND_INFO: Record<RoundKind, { title: string; subtitle: string; rules: string[]; rulesNoHost?: string[] }> = {

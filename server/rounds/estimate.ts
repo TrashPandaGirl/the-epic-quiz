@@ -28,12 +28,13 @@ function nextQuestion(s: EstimateState, ctx: RoundCtx) {
   s.guesses = {};
   s.gained = {};
   s.stage = 'question';
-  s.deadline = ctx.now() + SCORING.estimate.seconds * 1000;
+  s.deadline = ctx.show('question') + SCORING.estimate.seconds * 1000;
   ctx.fx('whoosh');
 }
 
 function reveal(s: EstimateState, ctx: RoundCtx) {
   if (!s.q) return;
+  ctx.show();
   const pts = estimatePoints(s.q.answer, s.guesses);
   for (const [pid, p] of Object.entries(pts)) s.gained[pid] = ctx.award(pid, p);
   s.stage = 'reveal';
@@ -99,5 +100,6 @@ export const estimate: RoundModule<EstimateState, EstimateOpts> = {
         : [{ label: 'Weiter', action: { type: 'next' }, tone: 'main' }],
     };
   },
+  upNext: (s) => s.stage === 'reveal' && s.index + 1 < s.count,
   questionId: (s) => s.q?.id ?? null,
 };

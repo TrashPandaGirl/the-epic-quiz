@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { io, type Socket } from 'socket.io-client';
+import { useEffect, useRef, useState } from 'react';
+import { ServerClock } from '../../shared/clock.ts';
 import type { AnyView, FxEvent, HostAction, PlayerAction } from '../../shared/types.ts';
+import { Link } from './link.ts';
 
-let offset = 0; // server clock minus local clock
-export const serverNow = () => Date.now() + offset;
+const clock = new ServerClock();
+export const serverNow = () => Date.now() + clock.offset;
 
 export const storage = {
   get(key: string): string | null { try { return localStorage.getItem(key); } catch { return null; } },
@@ -13,34 +14,47 @@ export const storage = {
 export interface Conn<V extends AnyView> {
   view: V | null;
   connected: boolean;
-  socket: Socket;
-  act(a: PlayerAction): void;
-  host(a: HostAction): void;
+  /** Names of those whose devices the game is waiting for (TV and host). */
+  waiting: string[];
+  emit(event: string, msg: unknown): void;
+  /** Resolves when the server has confirmed it: whether it counted. */
+  act(a: PlayerAction): Promise<boolean>;
+  host(a: HostAction): Promise<boolean>;
 }
 
-/** One socket per page. `hello` is re-sent on every (re)connect so phones that slept come straight back. */
+/** One connection per page. `hello` is re-sent on every (re)connect so phones that slept come straight back. */
 export function useConn<V extends AnyView>(hello: () => Record<string, unknown> | null, handlers: Record<string, (msg: any) => void> = {}, onFx?: (e: FxEvent) => void): Conn<V> {
   const [view, setView] = useState<V | null>(null);
   const [connected, setConnected] = useState(false);
-  const socket = useMemo(() => io({ transports: ['websocket', 'polling'] }), []);
+  const [waiting, setWaiting] = useState<string[]>([]);
   const ref = useRef({ hello, handlers, onFx });
   ref.current = { hello, handlers, onFx };
+  const link = useRef<Link<V> | null>(null);
 
   useEffect(() => {
-    const sayHello = () => { const h = ref.current.hello(); if (h) socket.emit('hello', h); };
-    socket.on('connect', () => { setConnected(true); sayHello(); });
-    socket.on('disconnect', () => setConnected(false));
-    socket.on('view', (v: V) => { offset = v.serverNow - Date.now(); setView(v); });
-    socket.on('lag', (answer: () => void) => answer()); // the server measures this phone's delay
-    socket.on('fx', (e: FxEvent) => ref.current.onFx?.(e));
-    for (const ev of ['auth', 'joined', 'need-join', 'join-error']) socket.on(ev, (m) => ref.current.handlers[ev]?.(m));
-    return () => { socket.removeAllListeners(); socket.disconnect(); };
-  }, [socket]);
+    const l = (link.current = new Link<V>({
+      view: setView, connected: setConnected,
+      hello: () => ref.current.hello(),
+      fx: (e) => ref.current.onFx?.(e),
+      other: (event, msg) => (event === 'waiting' ? setWaiting(msg) : ref.current.handlers[event]?.(msg)),
+    }, clock));
+    const wake = () => { if (document.visibilityState === 'visible') l.wake(); };
+    document.addEventListener('visibilitychange', wake);
+    window.addEventListener('online', wake);
+    window.addEventListener('pageshow', wake);
+    return () => {
+      document.removeEventListener('visibilitychange', wake);
+      window.removeEventListener('online', wake);
+      window.removeEventListener('pageshow', wake);
+      l.close();
+    };
+  }, []);
 
   return {
-    view, connected, socket,
-    act: (a) => { socket.emit('action', a); navigator.vibrate?.(15); },
-    host: (a) => socket.emit('host', a),
+    view, connected, waiting: connected ? waiting : [],
+    emit: (event, msg) => link.current?.socket.emit(event, msg),
+    act: (a) => { navigator.vibrate?.(15); return link.current!.send('action', a); },
+    host: (a) => link.current!.send('host', a),
   };
 }
 

@@ -28,7 +28,7 @@ function minWager(ctx: RoundCtx, pid: string) {
 function toAnswer(s: FinaleState, ctx: RoundCtx) {
   for (const id of playerIds(ctx)) if (!(id in s.wagers)) s.wagers[id] = minWager(ctx, id);
   s.stage = 'answer';
-  s.deadline = ctx.now() + F.answerSeconds * 1000;
+  s.deadline = ctx.show('question') + F.answerSeconds * 1000;
   ctx.fx('whoosh');
 }
 
@@ -46,6 +46,7 @@ function toJudging(s: FinaleState, ctx: RoundCtx) {
 function maybeReveal(s: FinaleState, ctx: RoundCtx) {
   const ids = Object.keys(s.wagers);
   if (!ids.every((id) => id in s.judged)) return;
+  ctx.show();
   for (const id of ids) s.gained[id] = ctx.award(id, s.judged[id] ? s.wagers[id] : -s.wagers[id], { raw: true });
   s.stage = 'reveal';
   ctx.fx('fanfare');
@@ -91,7 +92,7 @@ export const finale: RoundModule<FinaleState, {}> = {
       if (q) s.q = q;
       s.answers = {};
       s.judged = {};
-      if (s.stage !== 'wager') { s.stage = 'answer'; s.deadline = ctx.now() + F.answerSeconds * 1000; }
+      if (s.stage !== 'wager') { s.stage = 'answer'; s.deadline = ctx.show('question') + F.answerSeconds * 1000; }
     }
   },
   onTimeout(s, ctx) {

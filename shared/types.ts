@@ -44,6 +44,8 @@ export interface PlayerInfo {
   color: string;
   score: number;
   connected: boolean;
+  /** Bad reception: this phone gets its screens late. */
+  weak: boolean;
 }
 
 export interface AwardFx { id: number; pid: string; delta: number; at: number }
@@ -85,7 +87,9 @@ export type HostAction =
   | { type: 'kick'; pid: string }
   | { type: 'rename'; pid: string; name: string }
   | { type: 'resetUsed' }
-  | { type: 'undo' };
+  | { type: 'undo' }
+  /** Do not wait any longer for devices that lack the next screen. */
+  | { type: 'goAhead' };
 
 // ---------- Views (server -> client) ----------
 /** Die Million: points the hot seat leaves with after a right answer, when quitting now, after a wrong answer. */
@@ -120,8 +124,20 @@ export interface TvRoundView { kind: RoundKind; [k: string]: unknown }
 
 export interface CommonView {
   serverNow: number;
+  /** Server time at which every device switches to this screen; in the past = at once. */
+  showAt: number;
+  /** Not everybody has this screen yet: keep it hidden until the next message says when. */
+  held: boolean;
+  /** Should that message never come: show it this long after `showAt`. */
+  holdMs: number;
+  /** Counts shared screens, so the server knows which one a device has. */
+  screen: number;
+  /** Comes back with every action: says which question it was meant for. */
+  ticket: string;
   phase: 'lobby' | 'intro' | 'round' | 'scores' | 'end';
   paused: boolean;
+  /** Paused by itself, because no phone can be reached. */
+  noPhones: boolean;
   roomCode: string;
   joinUrl: string;
   players: PlayerInfo[];
@@ -147,7 +163,16 @@ export interface TvView extends CommonView {
   /** Between rounds: everyone's score when the last round began, so the TV can show who moved. */
   before: Record<string, number> | null;
 }
-export interface PlayerView extends CommonView { role: 'player'; me: PlayerInfo | null; control: PlayerControl | null }
+/** Only what a phone draws: it is sent again whenever it changes, and small messages survive bad reception. */
+export interface PlayerView extends Pick<CommonView, 'serverNow' | 'showAt' | 'held' | 'holdMs' | 'screen' | 'ticket' | 'phase' | 'paused' | 'roundIndex' | 'roundCount' | 'deadline' | 'endedAt' | 'secretScores'> {
+  role: 'player';
+  /** `rules` only while the round is introduced. */
+  round: { kind: RoundKind; title: string; multiplier: number; rules: string[] } | null;
+  me: Omit<PlayerInfo, 'connected' | 'weak'> | null;
+  /** All scores, best first. */
+  scores: number[];
+  control: PlayerControl | null;
+}
 export interface HostView extends CommonView {
   role: 'host';
   settings: GameSettings;
@@ -158,4 +183,8 @@ export interface HostView extends CommonView {
 }
 export type AnyView = TvView | PlayerView | HostView;
 
-export interface FxEvent { sound: 'buzz' | 'correct' | 'wrong' | 'reveal' | 'tick' | 'fanfare' | 'lock' | 'join' | 'whoosh' }
+/** Client -> server: an action with everything needed to repeat it safely after the connection broke. */
+export interface Sent<A> { id: string; action: A; ticket?: string; /** Sent before, no answer came. */ again?: boolean }
+
+/** `at`: server time, so the sound comes together with its screen. */
+export interface FxEvent { at: number; sound: 'buzz' | 'correct' | 'wrong' | 'reveal' | 'tick' | 'fanfare' | 'lock' | 'join' | 'whoosh' }

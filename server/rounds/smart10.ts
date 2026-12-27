@@ -63,7 +63,7 @@ function nextTurn(s: Smart10State, ctx: RoundCtx, first = false) {
     if (s.status[pid] === 'in') {
       s.turn = pid;
       s.stage = 'turn';
-      s.deadline = ctx.now() + SCORING.smart10.turnSeconds * 1000;
+      s.deadline = (first ? ctx.show('question') : ctx.now()) + SCORING.smart10.turnSeconds * 1000;
       return;
     }
   }
@@ -71,6 +71,7 @@ function nextTurn(s: Smart10State, ctx: RoundCtx, first = false) {
 }
 
 function endQuestion(s: Smart10State, ctx: RoundCtx) {
+  ctx.show();
   for (const pid of s.order) {
     if (s.status[pid] !== 'out' && s.chips[pid] > 0) s.banked[pid] = ctx.award(pid, s.chips[pid] * SCORING.smart10.chip);
   }
@@ -109,7 +110,7 @@ export const smart10: RoundModule<Smart10State, Smart10Opts> = {
     else { s.chips[pid] = 0; s.status[pid] = 'out'; }
     ctx.fx(correct ? 'correct' : 'wrong');
     s.stage = 'turn-reveal';
-    s.deadline = ctx.now() + TURN_REVEAL_MS;
+    s.deadline = ctx.show() + TURN_REVEAL_MS;
   },
   onHost(s, a, ctx) {
     if (a.type === 'next') {
@@ -163,5 +164,7 @@ export const smart10: RoundModule<Smart10State, Smart10Opts> = {
       ];
     return { title: `Zehn auf einen Streich ${s.index + 1}/${s.count}`, lines, buttons };
   },
+  upNext: (s) => s.stage === 'question-end' && s.index + 1 < s.count,
+  turn: (s) => s.open.filter(Boolean).length + Object.values(s.status).filter((x) => x === 'passed').length,
   questionId: (s) => s.q?.id ?? null,
 };

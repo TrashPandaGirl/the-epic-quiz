@@ -3,7 +3,7 @@ import { type PlaceGroup, ceremonyStep, placeGroups } from '../../../shared/cere
 import type { PlayerInfo, TvView } from '../../../shared/types.ts';
 import { serverNow, useConn, useTicker } from '../socket.ts';
 import { play, unlockAudio } from '../sound.ts';
-import { AutoNext, Avatar, fmt, useFitRow, useFitText, useRoundAccent, useTimeLeft } from '../ui/bits.tsx';
+import { AutoNext, Avatar, fmt, names as list, useFitRow, useFitText, useRoundAccent, useTimeLeft } from '../ui/bits.tsx';
 import { Stage, clockRuns, stageLook } from './stages.tsx';
 
 type S = Record<string, any>;
@@ -82,6 +82,14 @@ function Lobby({ v, audio }: { v: TvView; audio: boolean }) {
       </section>
     </>
   );
+}
+
+/** Whose phone lags or holds the game up, so the room knows it is the Wi-Fi and not the game. */
+function WeakSignal({ v, waiting }: { v: TvView; waiting: string[] }) {
+  if (waiting.length > 0) return <div className="weak-signal waiting" role="status">⏳ Warte auf {waiting.length > 3 ? `${waiting.length} Geräte` : list(waiting)} …</div>;
+  const names = v.players.filter((p) => p.weak && p.connected).map((p) => p.name);
+  if (names.length === 0) return null;
+  return <div className="weak-signal" role="status">📶 Schlechter Empfang: {names.length > 3 ? `${names.length} Handys` : names.join(', ')}</div>;
 }
 
 function PlanLine({ v }: { v: TvView }) {
@@ -243,8 +251,9 @@ export function Tv() {
         {v.phase === 'scores' && <Scores v={v} />}
       </main>}
       {v.phase === 'scores' ? <NextUp v={v} /> : v.phase !== 'lobby' && v.phase !== 'end' ? <PlayerStrip v={v} /> : <div />}
-      {v.paused && <div className="overlay">Kurze Pause</div>}
-      {!conn.connected && <div className="overlay">Verbindung zum Server weg …</div>}
+      <WeakSignal v={v} waiting={conn.waiting} />
+      {v.paused && <div className="overlay">{v.noPhones ? 'Kein Handy erreichbar. Gleich geht es weiter …' : 'Kurze Pause'}</div>}
+      {!conn.connected && <div className="overlay">Verbinde neu …</div>}
     </div>
   );
 }

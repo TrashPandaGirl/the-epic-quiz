@@ -26,8 +26,12 @@ export const SCORING = {
     // Once everyone has locked in, the remaining hints follow quickly; then there is a moment left to mark the false one.
     fastHintSeconds: 4, bonusSeconds: 8 },
   // Phones measure their own time. A phone may put twice its measured delay down to the connection, within these limits.
-  // Deadlines wait for the slowest phone that can still answer, but never longer than graceMaxMs.
-  lag: { claimMinMs: 500, claimMaxMs: 1500, graceMaxMs: 1000 },
+  // When the time is up, the server asks the phones whether something is still on its way. It waits this long for those
+  // that do not answer; at the buzzer everybody is holding their breath, so less.
+  lag: { claimMinMs: 500, claimMaxMs: 1500, graceMaxMs: 3000, graceBuzzerMs: 1000 },
+  // Shared screens. A new question and the green buzzer wait until every device has them, but only this long; a device
+  // that did not make it is not waited for again until it is back. What can be planned is sent `aheadMs` before its time.
+  ready: { question: 5000, buzzer: 2000, namesAfterMs: 1000, aheadMs: 2000 },
   // Everyone bets at least this share of their points, so a big lead can still be lost
   // (a third keeps leads of up to three times the runner-up's score in reach).
   finale: { wagerSeconds: 40, answerSeconds: 45, minWagerShare: 1 / 3 },

@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { PlayerView } from '../../../shared/types.ts';
 import { ceremonyStep, placeGroups } from '../../../shared/ceremony.ts';
+import { newId } from '../link.ts';
 import { serverNow, storage, useConn, useTicker } from '../socket.ts';
 import { Avatar, type PhoneLook, fmt, usePhoneLook, useRoundAccent } from '../ui/bits.tsx';
 import { Control, buzzerState, controlKey } from './controls.tsx';
@@ -14,7 +15,7 @@ const EMOJIS = [
 ];
 const TOKEN = 'eq-token';
 
-function Join({ room, error, onJoin }: { room: string; error: string; onJoin: (name: string, emoji: string, room: string) => void }) {
+function Join({ room, error, joining, onJoin }: { room: string; error: string; joining: boolean; onJoin: (name: string, emoji: string, room: string) => void }) {
   const [name, setName] = useState(storage.get('eq-name') ?? '');
   const [emoji, setEmoji] = useState(storage.get('eq-emoji') ?? EMOJIS[Math.floor(Math.random() * EMOJIS.length)]);
   const [code, setCode] = useState(room);
@@ -35,7 +36,7 @@ function Join({ room, error, onJoin }: { room: string; error: string; onJoin: (n
         </>
       )}
       {error && <div className="bad">{error}</div>}
-      <div className="lockbar"><button className="btn main block" disabled={!ok} onClick={() => { storage.set('eq-name', name); storage.set('eq-emoji', emoji); onJoin(name.trim(), emoji, code.trim()); }}>Los geht’s</button></div>
+      <div className="lockbar"><button className="btn main block" disabled={!ok || joining} onClick={() => { storage.set('eq-name', name); storage.set('eq-emoji', emoji); onJoin(name.trim(), emoji, code.trim()); }}>{joining ? 'Wird gesendet …' : 'Los geht’s'}</button></div>
     </main>
   );
 }
@@ -57,15 +58,23 @@ export function Play() {
   const roomFromUrl = new URLSearchParams(location.search).get('room')?.toUpperCase() ?? '';
   const [needJoin, setNeedJoin] = useState(false);
   const [error, setError] = useState('');
+  // Sent again after a broken connection. The key makes sure that the server never takes it for a second person.
+  const request = useRef<{ name: string; emoji: string; room: string; key: string } | null>(null);
+  const [joining, setJoining] = useState(false);
+  const settled = () => { request.current = null; setJoining(false); };
   const conn = useConn<PlayerView>(() => ({ role: 'player', token: storage.get(TOKEN) }), {
-    joined: (m: { token: string }) => { storage.set(TOKEN, m.token); setNeedJoin(false); setError(''); },
-    'need-join': () => { storage.set(TOKEN, null); setNeedJoin(true); },
-    'join-error': (m: { message: string }) => setError(m.message),
+    joined: (m: { token: string }) => { storage.set(TOKEN, m.token); setNeedJoin(false); setError(''); settled(); },
+    'need-join': () => {
+      storage.set(TOKEN, null);
+      setNeedJoin(true);
+      if (request.current) conn.emit('join', request.current);
+    },
+    'join-error': (m: { message: string }) => { setError(m.message); settled(); },
   });
   const v = conn.view;
   useRoundAccent(v?.round?.kind);
   // The TV uncovers the places one by one; this phone keeps its own place to itself until then.
-  const groups = placeGroups(v?.players ?? []);
+  const groups = placeGroups((v?.scores ?? []).map((score) => ({ score })));
   const { shown } = ceremonyStep(serverNow() - (v?.endedAt ?? 0), groups.length);
   useTicker(v?.phase === 'end' && shown < groups.length, 200);
 
@@ -73,12 +82,16 @@ export function Play() {
   useTicker(c?.ui === 'buzzer' && !!c.lockedUntil && serverNow() < c.lockedUntil, 100);
   usePhoneLook(needJoin ? '' : phoneLook(v), v?.me?.color, v?.round?.kind);
 
-  if (needJoin) return <Join room={roomFromUrl} error={error} onJoin={(name, emoji, room) => conn.socket.emit('join', { name, emoji, room })} />;
+  const join = (name: string, emoji: string, room: string) => {
+    request.current = { name, emoji, room, key: newId() };
+    setJoining(true);
+    conn.emit('join', request.current);
+  };
+  if (needJoin) return <Join room={roomFromUrl} error={error} joining={joining} onJoin={join} />;
   if (!v || !v.me) return <main className="phone"><div className="phone-wait">{conn.connected ? 'Einen Moment …' : 'Verbinde mit dem Spiel … (gleiches WLAN?)'}</div></main>;
 
   const me = v.me;
-  const ranked = [...v.players].sort((a, b) => b.score - a.score);
-  const place = ranked.findIndex((p) => p.score === me.score) + 1;
+  const place = v.scores.indexOf(me.score) + 1;
   const placeSecret = v.secretScores || (v.phase === 'end' && groups.findIndex((g) => g.place === place) >= shown);
 
   let body: React.ReactNode;
@@ -94,8 +107,8 @@ export function Play() {
   } else if (c?.ui === 'wait') body = <Waiting emoji={me.emoji} over={c.title} title={c.text ?? 'Schau auf den Fernseher.'} />;
   else if (c) body = <Control key={controlKey(c)} c={c} act={conn.act} deadline={v.paused ? null : v.deadline} />;
   else if (v.phase === 'end' && placeSecret) body = <Waiting emoji={me.emoji} title="Siegerehrung!">Schau auf den Fernseher.</Waiting>;
-  else if (v.phase === 'end') body = <Waiting emoji={me.emoji} title={place === 1 ? 'Du hast gewonnen!' : `Platz ${place}`}>{place > 1 && `von ${v.players.length} · `}{fmt(me.score)} Punkte</Waiting>;
-  else body = <Waiting emoji={me.emoji} title={`Platz ${place}`}>von {v.players.length} · {fmt(me.score)} Punkte</Waiting>;
+  else if (v.phase === 'end') body = <Waiting emoji={me.emoji} title={place === 1 ? 'Du hast gewonnen!' : `Platz ${place}`}>{place > 1 && `von ${v.scores.length} · `}{fmt(me.score)} Punkte</Waiting>;
+  else body = <Waiting emoji={me.emoji} title={`Platz ${place}`}>von {v.scores.length} · {fmt(me.score)} Punkte</Waiting>;
 
   return (
     <main className="phone">
@@ -107,7 +120,7 @@ export function Play() {
       </header>
       <section className="phone-body">{body}</section>
       {v.paused && <div className="overlay">Kurze Pause</div>}
-      {!conn.connected && <div className="overlay">Verbindung weg, ich verbinde neu …</div>}
+      {!conn.connected && <div className="overlay">Verbinde neu …</div>}
     </main>
   );
 }

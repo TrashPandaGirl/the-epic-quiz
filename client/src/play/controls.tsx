@@ -4,7 +4,8 @@ import { serverNow, useTicker } from '../socket.ts';
 import { parseNumber } from '../../../shared/number.ts';
 import { Notes, Countdown, LETTERS, StakesRow, fmt, fmtExact } from '../ui/bits.tsx';
 
-type Act = (a: PlayerAction) => void;
+/** Resolves when the server has it: whether it counted. */
+type Act = (a: PlayerAction) => Promise<boolean>;
 /** `deadline` is null while paused or when nothing is timed. */
 type Active = Exclude<PlayerControl, { ui: 'wait' }>; // waiting is drawn in Play.tsx
 type C<K extends Active['ui']> = { c: Extract<PlayerControl, { ui: K }>; act: Act; deadline: number | null };
@@ -40,13 +41,24 @@ function useStopwatch(running: boolean): () => number {
  * nothing picked (`hint`), picked but not sent (big white button), sent (`done`, with a tick).
  */
 function LockBar({ deadline, hint, label, sub, onLock, done }: {
-  deadline: number | null; hint: string; label?: string | null; sub?: string; onLock?: () => void; done?: string | null;
+  deadline: number | null; hint: string; label?: string | null; sub?: string; onLock?: () => Promise<boolean> | void; done?: string | null;
 }) {
+  // What happened to the tap on this button. The tick only comes once the server has confirmed it.
+  const [tap, setTap] = useState<{ label: string; arrived: boolean } | null>(null);
+  const lock = async () => {
+    const answer = onLock?.();
+    if (!answer || !label) return;
+    setTap({ label, arrived: false });
+    const counted = await answer;
+    setTap((t) => (t?.label !== label ? t : counted ? { label, arrived: true } : null));
+  };
+  const mine = tap && (!label || label === tap.label) ? tap : null;
   return (
     <div className="lockbar">
       {deadline !== null && <Countdown deadline={deadline} />}
       {done ? <div className="lock done" role="status"><b>✓ {done}</b>{sub && <small>{sub}</small>}</div>
-        : label ? <button className="lock ready" onClick={onLock}><b>{label}</b><small>{sub ?? 'Noch nicht eingeloggt – hier tippen'}</small></button>
+        : mine ? <div className={`lock ${mine.arrived ? 'done' : ''}`} role="status">{mine.arrived ? <b>✓ Angekommen</b> : 'Wird gesendet …'}</div>
+        : label ? <button className="lock ready" onClick={lock}><b>{label}</b><small>{sub ?? 'Noch nicht eingeloggt – hier tippen'}</small></button>
           : <div className="lock">{hint}</div>}
     </div>
   );
@@ -67,7 +79,16 @@ function Choice({ c, act, deadline }: C<'choice'>) {
   const reaction = useStopwatch(deadline !== null);
   const submit = (i: number) => act(category ? { type: 'category', index: i } : { type: 'choose', index: i, reaction: reaction() });
   const sent = c.selected ?? null;
-  const shown = sent ?? sel;
+  // A live tap shows at once, its tick once the server has it; when the time is up, only what arrived counts.
+  const [arrived, setArrived] = useState(true);
+  const tapLive = async (i: number) => {
+    setSel(i);
+    setArrived(false);
+    const counted = await submit(i);
+    setArrived(true);
+    if (!counted) setSel((now) => (now === i ? null : now));
+  };
+  const shown = c.live && !c.locked ? sel ?? sent : sent ?? (c.live ? null : sel);
   const pending = !c.live && !c.locked && sel !== null;
   useAutoLock(deadline, pending ? () => submit(sel) : null);
   return (
@@ -76,19 +97,19 @@ function Choice({ c, act, deadline }: C<'choice'>) {
       <div className="options">
         {c.options.map((o, i) => (
           <button key={i} className={`btn ${shown === i ? 'selected' : ''} ${sent === i ? 'sent' : ''}`} aria-pressed={shown === i} disabled={c.locked || o.disabled}
-            onClick={() => (c.live ? submit(i) : setSel(i))}>
+            onClick={() => (c.live ? void tapLive(i) : setSel(i))}>
             {o.label}
           </button>
         ))}
       </div>
       {c.hint && <div className="muted">{c.hint}</div>}
       {c.live
-        ? <LockBar deadline={deadline} hint={c.locked ? 'Kein Tipp abgegeben' : 'Antwort antippen – zählt sofort'}
-            done={sent === null ? null : `Dein Tipp: ${LETTERS[sent]}`} sub={c.locked ? 'Gleich kommt die Auflösung' : 'Gespeichert, du kannst noch wechseln'} />
+        ? <LockBar deadline={deadline} hint={shown !== null ? `${LETTERS[shown]} wird gesendet …` : c.locked ? 'Kein Tipp abgegeben' : 'Antwort antippen – zählt sofort'}
+            done={shown === null || !arrived ? null : `Dein Tipp: ${LETTERS[shown]}`} sub={c.locked ? 'Gleich kommt die Auflösung' : 'Gespeichert, du kannst noch wechseln'} />
         : <LockBar deadline={deadline} hint={category ? 'Kategorie antippen' : 'Antwort antippen'}
             done={sent === null ? null : `Eingeloggt: ${LETTERS[sent]}`}
             label={pending ? (category ? `${c.options[sel].label} nehmen` : `${LETTERS[sel]} einloggen`) : null}
-            sub={sent !== null ? undefined : category ? 'Hier tippen zum Bestätigen' : undefined} onLock={() => pending && submit(sel)} />}
+            sub={sent !== null ? undefined : category ? 'Hier tippen zum Bestätigen' : undefined} onLock={() => { if (pending) return submit(sel); }} />}
     </>
   );
 }
@@ -97,7 +118,7 @@ function NumberInput({ c, act, deadline }: C<'number'>) {
   const [val, setVal] = useState('');
   const parsed = parseNumber(val);
   const unit = c.unit ? ` ${c.unit}` : '';
-  const send = () => parsed !== null && act({ type: 'number', value: parsed });
+  const send = () => { if (parsed !== null) return act({ type: 'number', value: parsed }); };
   // Only a first guess is sent automatically: half-typed corrections must not replace a finished one.
   useAutoLock(deadline, c.submitted === null ? send : null);
   const changed = parsed !== null && parsed !== c.submitted;
@@ -120,7 +141,7 @@ function NumberInput({ c, act, deadline }: C<'number'>) {
 function TextInput({ c, act, deadline }: C<'text'>) {
   const [val, setVal] = useState(c.submitted ?? '');
   const text = val.trim();
-  const send = () => { if (text) act({ type: 'text', value: text }); };
+  const send = () => { if (text) return act({ type: 'text', value: text }); };
   useAutoLock(deadline, c.submitted === null ? send : null);
   const changed = text !== '' && text !== c.submitted;
   return (
@@ -168,12 +189,18 @@ function Buzzer({ c, act }: C<'buzzer'>) {
   const locked = !!c.lockedUntil && serverNow() < c.lockedUntil;
   useTicker(locked, 100);
   const state = buzzerState(c);
-  const label = state === 'ready' ? 'BUZZ!' : state === 'waiting' ? (c.text ?? 'Warte …') : state === 'won' ? c.text ?? 'Du bist dran!' : (locked && c.state === 'ready' ? 'Fehlstart …' : c.text ?? '—');
+  const [early, setEarly] = useState(false); // the server's word on it may only come together with green
+  useEffect(() => { if (c.state !== 'waiting') setEarly(false); }, [c.state]);
+  const label = state === 'ready' ? 'BUZZ!' : state === 'waiting' ? (early ? 'Fehlstart! Kurz gesperrt …' : c.text ?? 'Warte …') : state === 'won' ? c.text ?? 'Du bist dran!' : (locked && c.state === 'ready' ? 'Fehlstart …' : c.text ?? '—');
   // Reaction is measured here from the moment this phone shows green, so Wi-Fi delay doesn't count.
   const greenAt = useRef<number | null>(null);
   useLayoutEffect(() => { greenAt.current = c.state === 'ready' ? performance.now() : null; }, [c.state]);
   const press = () => {
-    if (c.state === 'ready' || c.state === 'waiting') { act({ type: 'buzz', reaction: greenAt.current === null ? null : performance.now() - greenAt.current }); navigator.vibrate?.(60); }
+    if (c.state === 'ready' || c.state === 'waiting') {
+      if (c.state === 'waiting') setEarly(true);
+      void act({ type: 'buzz', reaction: greenAt.current === null ? null : performance.now() - greenAt.current });
+      navigator.vibrate?.(60);
+    }
   };
   return (
     <>
@@ -213,7 +240,7 @@ function Order({ c, act, deadline }: C<'order'>) {
 
 function MiniBoard({ c, act, deadline }: C<'board'>) {
   const [sel, setSel] = useState<{ col: number; row: number } | null>(null);
-  const send = () => { if (sel) act({ type: 'cell', ...sel }); };
+  const send = () => { if (sel) return act({ type: 'cell', ...sel }); };
   useAutoLock(deadline, sel ? send : null);
   const cols = c.categories.length;
   return (
@@ -271,7 +298,7 @@ function HotSeat({ c, act, deadline }: C<'hotseat'>) {
         done={c.locked !== null && !c.busy ? `Eingeloggt: ${LETTERS[c.locked]}` : null}
         label={busy ? null : quit ? `Mit ${fmt(c.stakes.quit)} aussteigen` : sel !== null ? `${LETTERS[sel]} endgültig einloggen` : null}
         sub={c.locked !== null ? 'Gleich kommt die Auflösung' : quit ? 'Hier tippen zum Bestätigen' : undefined}
-        onLock={() => { if (quit) act({ type: 'quit' }); else if (sel !== null) act({ type: 'lock', index: sel }); }} />
+        onLock={() => { if (quit) return act({ type: 'quit' }); if (sel !== null) return act({ type: 'lock', index: sel }); }} />
     </>
   );
 }
@@ -289,9 +316,9 @@ function Smart10({ c, act, deadline }: C<'smart10'>) {
   const said = typeof value === 'boolean' ? (value ? 'Ja' : 'Nein') : typeof value === 'number' ? fmtExact(value) : value;
   const option = (v: boolean | string, label: string) => <button key={label} className={`btn ${answer === v ? 'selected' : ''}`} aria-pressed={answer === v} onClick={() => setAnswer(v)}>{label}</button>;
   const send = () => {
-    if (pass) act({ type: 'pass' });
-    else if (ready) act({ type: 'smart10', item, answer: value });
+    const answer = pass ? act({ type: 'pass' }) : ready ? act({ type: 'smart10', item, answer: value }) : undefined;
     reset();
+    return answer;
   };
   return (
     <>
@@ -325,11 +352,18 @@ function Smart10({ c, act, deadline }: C<'smart10'>) {
 function Q1({ c, act, deadline }: C<'q1'>) {
   const [answer, setAnswer] = useState<number | null>(null);
   const [draftHint, setDraftHint] = useState<number | null>(null);
-  const sent = c.submitted;
+  // Confirmed, but the screen that says so is still waiting for its moment (the next hint).
+  const [taken, setTaken] = useState<{ answer: number; falseHint: number | null } | null>(null);
+  const sent = c.submitted ?? taken;
   // The answer is locked in once; the false hint can be marked or changed until the reveal.
   const falseHint = sent ? sent.falseHint : draftHint;
-  const mark = (i: number) => { const hint = falseHint === i ? null : i; if (sent) act({ type: 'falseHint', hint }); else setDraftHint(hint); };
-  const send = () => { if (answer !== null) act({ type: 'q1', answer, falseHint: draftHint, shown: c.hints.length }); };
+  const mark = (i: number) => { const hint = falseHint === i ? null : i; if (!sent) { setDraftHint(hint); return; } if (taken) setTaken({ ...taken, falseHint: hint }); void act({ type: 'falseHint', hint }); };
+  const send = async () => {
+    if (answer === null) return false;
+    const counted = await act({ type: 'q1', answer, falseHint: draftHint, shown: c.hints.length });
+    if (counted) setTaken({ answer, falseHint: draftHint });
+    return counted;
+  };
   useAutoLock(c.last ? deadline : null, answer !== null && !sent ? send : null); // earlier deadlines only show the next hint
   return (
     <>
@@ -355,7 +389,9 @@ function Q1({ c, act, deadline }: C<'q1'>) {
   );
 }
 
-export function Control({ c, act, deadline }: { c: Active; act: Act; deadline: number | null }) {
+export function Control({ c, act: send, deadline }: { c: Active; act: Act; deadline: number | null }) {
+  // The server waits for taps that are still on their way; new ones do not count any more.
+  const act: Act = (a) => (deadline !== null && serverNow() >= deadline ? Promise.resolve(false) : send(a));
   switch (c.ui) {
     case 'choice': return <Choice c={c} act={act} deadline={deadline} />;
     case 'number': return <NumberInput c={c} act={act} deadline={deadline} />;

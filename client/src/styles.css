@@ -117,6 +117,9 @@ body[data-route='tv'] { font-size: min(1.25vw, 2.222vh); overflow: hidden; }
 .tv { height: 100vh; display: grid; grid-template: auto 1fr auto / minmax(0, 1fr); padding: 1.6em 2.2em 1.2em; gap: 1em; }
 .tv-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1em; min-height: 2.6em; }
 .tv-meta { grid-column: 3; justify-self: end; font-weight: 700; }
+/* Sits in the free strip above the header, so it never covers a question. */
+.weak-signal { position: fixed; top: 0; left: 50%; transform: translateX(-50%); padding: 0.1em 0.9em 0.15em; background: var(--bg); color: var(--text); font-weight: 800; white-space: nowrap; }
+.weak-signal.waiting { padding: 0.35em 1.2em 0.45em; font-size: 1.6em; background: var(--text); color: var(--bg); }
 .tv-brand { font-weight: 900; letter-spacing: 0.04em; font-size: 1.3em; }
 .tv-brand span { color: var(--gold); }
 .tv-roundtag { display: flex; gap: 0.6em; align-items: center; font-weight: 800; font-size: 1.2em; }

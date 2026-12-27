@@ -100,6 +100,16 @@ Im Ultimate-Modus zählt die erste Hälfte ×1, die zweite ×1,5, die letzte Run
 
 Der Server misst dafür laufend die Verzögerung jedes Handys und rechnet höchstens 1,5 s an, damit niemand schummeln kann. Die Grenzen stehen in `server/scoring.ts` unter `lag`.
 
+**Alle sehen dasselbe zur selben Zeit:** Eine neue Frage erscheint erst, wenn alle Geräte sie haben, und dann überall gleichzeitig. Die Zeit läuft erst ab dann. Gewartet wird höchstens 5 s, beim grünen Buzzer höchstens 2 s, bei Auflösungen gar nicht. Dauert es länger als 1 s, steht am Fernseher „Warte auf Tobi …“, und die Spielleitung kann mit „Ohne Tobi weiter“ abkürzen. Wer nicht rechtzeitig da ist, wird nicht noch einmal abgewartet, bis das Handy wieder antwortet. Hängt ein Handy öfter, steht oben am Fernseher „Schlechter Empfang“ mit dem Namen.
+
+**Wenn die Verbindung abreißt:** Das Handy merkt es nach wenigen Sekunden und verbindet sich von selbst neu. Ein Tipp geht dabei nicht verloren: Es steht „Wird gesendet …“ da, bis er angekommen ist, und bei Fragen auf Zeit zählt der Moment des Antippens. Kurz vor Schluss getippt? Ist die Zeit um, wartet das Spiel bis zu 3 s (beim Buzzer 1 s) auf Handys, deren Tipp noch unterwegs sein kann. Danach zählt er nicht mehr.
+
+**Alle Handys gleichzeitig weg?** Dann liegt es am Netz, meist am WLAN des Laptops. Läuft gerade eine Uhr, hält das Spiel nach etwa 5 s von selbst an und geht weiter, sobald die Handys zurück sind. Die Spielleitung kann mit „Weiter“ auch ohne sie fortfahren.
+
+**Was das Spiel nicht ausgleichen kann:** Manche Gast- und Firmennetze lassen Geräte nicht miteinander reden. Dann einen Hotspot aufmachen oder [online spielen](#online-spielen). Wechselt der Laptop das Netz, den Server neu starten und den QR-Code neu scannen.
+
+**Es ruckelt oder die Geräte laufen auseinander?** Meist hat der Laptop schlechten Empfang, denn alles läuft über ihn. Näher an den Router stellen oder vor dem Start per Netzwerkkabel anschließen. Auf dem Mac zeigt Option-Klick auf das WLAN-Symbol den Empfang (RSSI): bis etwa −65 dBm ist gut, unter −75 dBm wird es zäh.
+
 ## Fragen
 
 Eine JSON-Datei pro Kategorie in `questions/`. `npm run validate` prüft den Katalog so, wie der Server ihn lädt. Im Spiel kann der Quizmaster eine Frage melden – sie wird ersetzt und landet in `data/flagged.json`.

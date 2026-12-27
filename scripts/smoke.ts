@@ -15,7 +15,7 @@ const fail = (why: string) => { console.error(`❌ ${why}`); process.exit(1); };
 setTimeout(() => fail('Das Spiel ist nach 120 s nicht zu Ende.'), 120_000).unref();
 
 const connect = () => new Promise<Socket>((resolve) => {
-  const s = io(url, { transports: ['websocket'] });
+  const s = io(url, { transports: ['websocket'], auth: { confirmsViews: true } });
   s.on('connect', () => resolve(s));
   s.on('connect_error', (e) => fail(`Keine Verbindung zu ${url}: ${e.message}`));
 });
@@ -32,7 +32,7 @@ function answer(c: PlayerControl): PlayerAction | null {
 
 const tv = await connect();
 let view: CommonView | undefined;
-tv.on('view', (v: CommonView) => { view = v; });
+tv.on('view', (v: CommonView, arrived: () => void) => { arrived(); view = v; });
 tv.emit('hello', { role: 'tv' });
 while (!view) await new Promise((r) => setTimeout(r, 50));
 const room = view.roomCode;
@@ -42,7 +42,9 @@ for (let i = 0; i < 4; i++) {
   const s = await connect();
   s.emit('join', { name: `Test ${i + 1}`, emoji: '🦝', room });
   s.on('join-error', (m: { message: string }) => fail(m.message));
-  s.on('view', (v: PlayerView) => {
+  s.on('view', (v: PlayerView, arrived: () => void) => {
+    arrived();
+    if (v.held) return; // comes again with its moment
     const a = v.control && !v.paused ? answer(v.control) : null;
     if (a) setTimeout(() => s.emit('action', a), 20);
   });

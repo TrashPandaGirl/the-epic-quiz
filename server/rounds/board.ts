@@ -26,6 +26,8 @@ export interface BoardState extends RoundStateBase {
   result: { pid: string | null; correct: boolean; delta: number } | null;
 }
 
+/** How far a phone's clock may be ahead, so that its press right at green seems to come before it. */
+const CLOCK_ERROR_MS = 300;
 const ROWS = SCORING.board.values.length;
 
 /** `options` are only shown without a host, when the game has to judge the answer itself. */
@@ -42,15 +44,19 @@ function startAnswering(s: BoardState, pid: string, ctx: RoundCtx) {
   s.stage = 'answering';
   s.buzzed = pid;
   // On a Doppelpack the question only appears now, so reading time comes on top.
+  const at = s.wager !== null ? ctx.show('question') : ctx.now();
   const read = s.wager !== null ? boardReadMs(cur(s)!.prompt) : 0;
-  s.deadline = ctx.noHost ? ctx.now() + read + SCORING.noHost.answerSeconds * 1000 : null;
+  s.deadline = ctx.noHost ? at + read + SCORING.noHost.answerSeconds * 1000 : null;
 }
 
 function openBuzzer(s: BoardState, seconds: number, ctx: RoundCtx) {
+  const at = ctx.show('buzzer');
+  // False starts while reading are locked from the moment the buzzer really turns green.
+  if (s.stage === 'reading') for (const pid of Object.keys(s.lockedUntil)) s.lockedUntil[pid] = at + SCORING.board.earlyBuzzLockMs;
   s.stage = 'open';
-  s.openedAt = ctx.now();
+  s.openedAt = at;
   s.buzzes = [];
-  s.deadline = ctx.now() + seconds * 1000;
+  s.deadline = at + seconds * 1000;
 }
 
 /** The phone measures the reaction itself, so a slow connection costs nothing; the server only keeps it plausible. */
@@ -59,7 +65,8 @@ function pressBuzzer(s: BoardState, pid: string, reaction: unknown, ctx: RoundCt
   const opened = s.openedAt ?? ctx.now();
   const buzzes = (s.buzzes ??= []);
   if (buzzes.some((b) => b.pid === pid)) return;
-  if (reaction === null) { // pressed before green, the message just arrived after it
+  // Pressed before green: the message arrived after it, or the buzzer is prepared but not green yet.
+  if (reaction === null || ctx.now() < opened - CLOCK_ERROR_MS) {
     s.lockedUntil[pid] = opened + earlyBuzzLockMs;
     return;
   }
@@ -97,7 +104,7 @@ function startReading(s: BoardState, ctx: RoundCtx) {
   s.lockedUntil = {};
   s.buzzes = [];
   s.result = null;
-  s.openAt = ctx.now() + boardReadMs(c.prompt);
+  s.openAt = ctx.show('question') + boardReadMs(c.prompt);
   s.deadline = s.openAt;
   ctx.fx('whoosh');
 }
@@ -121,6 +128,7 @@ function selectCell(s: BoardState, col: number, row: number, ctx: RoundCtx) {
 }
 
 function reveal(s: BoardState, ctx: RoundCtx) {
+  ctx.show();
   s.stage = 'reveal';
   s.deadline = null;
   if (!s.result) { s.result = { pid: null, correct: false, delta: 0 }; ctx.fx('reveal'); }
@@ -306,5 +314,7 @@ export const board: RoundModule<BoardState, BoardOpts> = {
       ],
     };
   },
+  upNext: (s) => s.stage === 'reading',
+  turn: (s) => `${s.cells.flat().filter((c) => c.used).length}.${s.tried.length}`,
   questionId: (s) => cur(s)?.qid ?? null,
 };

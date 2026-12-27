@@ -31,7 +31,7 @@ function nextQuestion(s: BlitzState, ctx: RoundCtx) {
   s.answers = {};
   s.gained = {};
   s.stage = 'question';
-  s.deadline = ctx.now() + SCORING.blitz.seconds * 1000;
+  s.deadline = ctx.show('question') + SCORING.blitz.seconds * 1000;
   ctx.fx('whoosh');
 }
 
@@ -42,12 +42,13 @@ function chooseCategory(s: BlitzState, slug: string, ctx: RoundCtx) {
 
 function reveal(s: BlitzState, ctx: RoundCtx) {
   if (!s.q) return;
+  const at = ctx.show();
   const total = SCORING.blitz.seconds * 1000;
   for (const [pid, a] of Object.entries(s.answers)) {
     if (a.choice === s.q.correct) s.gained[pid] = ctx.award(pid, blitzPoints(a.msLeft, total));
   }
   s.stage = 'reveal';
-  s.deadline = ctx.now() + SCORING.revealSeconds * 1000;
+  s.deadline = at + SCORING.revealSeconds * 1000;
   ctx.fx('reveal');
 }
 
@@ -136,5 +137,6 @@ export const blitz: RoundModule<BlitzState, BlitzOpts> = {
         : [{ label: 'Weiter', action: { type: 'next' }, tone: 'main' }],
     };
   },
+  upNext: (s) => s.stage === 'reveal' && s.index + 1 < s.count,
   questionId: (s) => s.q?.id ?? null,
 };

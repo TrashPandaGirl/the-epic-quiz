@@ -5,6 +5,8 @@ import { serverNow, useTicker } from '../socket.ts';
 export const fmt = (n: number) => Math.round(n).toLocaleString('de-AT');
 /** For estimates: keeps decimals (1,5 m) and writes four digits in one piece, since they are mostly years (1771, but 10 888). */
 export const fmtExact = (n: number) => n.toLocaleString('de-AT', { maximumFractionDigits: 3, useGrouping: 'min2' as unknown as boolean });
+/** "Anna, Fritz und Tobi" */
+export const names = (n: string[]) => (n.length < 2 ? n.join() : `${n.slice(0, -1).join(', ')} und ${n.at(-1)}`);
 export const LETTERS = ['A', 'B', 'C', 'D'];
 
 /** Tints the whole page in the current round's accent color (body[data-round] in styles.css). */

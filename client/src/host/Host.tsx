@@ -3,7 +3,7 @@ import type { GameMode, GameLength, GameSettings, HostAction, HostView, RoundKin
 import { buildPlan } from '../../../server/plan.ts';
 import { parseNumber } from '../../../shared/number.ts';
 import { storage, useConn } from '../socket.ts';
-import { AutoNext, Avatar, Countdown, fmt, useRoundAccent } from '../ui/bits.tsx';
+import { AutoNext, Avatar, Countdown, fmt, names, useRoundAccent } from '../ui/bits.tsx';
 
 const MODES: { id: GameMode; label: string }[] = [
   { id: 'ultimate', label: 'Ultimate' }, { id: 'board', label: 'Das Board' }, { id: 'million', label: 'Die Million' },
@@ -131,7 +131,7 @@ export function Host() {
   const send = conn.host;
 
   if (!authed || !v) {
-    return <Login failed={authed === false} onPin={(pin) => { storage.set(PIN, pin); conn.socket.emit('hello', { role: 'host', pin }); }} />;
+    return <Login failed={authed === false} onPin={(pin) => { storage.set(PIN, pin); conn.emit('hello', { role: 'host', pin }); }} />;
   }
 
   const phaseButton =
@@ -149,7 +149,9 @@ export function Host() {
           </span>
         )}
       </header>
-      {!conn.connected && <div className="bad">Verbindung zum Server weg …</div>}
+      {!conn.connected && <div className="bad">Verbinde neu …</div>}
+      {v.noPhones && <div className="bad" role="status">Kein Handy erreichbar. Das Spiel geht von selbst weiter, sobald sie zurück sind.</div>}
+      {conn.waiting.length > 0 && <button className="btn main" onClick={() => send({ type: 'goAhead' })}>Ohne {names(conn.waiting)} weiter</button>}
 
       {v.phase === 'lobby' && <Setup v={v} send={send} />}
       {v.autoNextAt !== null && !v.paused && <div className="muted"><AutoNext at={v.autoNextAt} paused={v.paused} />läuft von selbst</div>}

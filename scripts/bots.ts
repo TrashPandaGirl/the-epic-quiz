@@ -1,6 +1,7 @@
 // Lets bots join a running server as phones – for trying out the TV and one real phone without a full table.
 // Usage: npx tsx scripts/bots.ts <room code> [number of bots] [server url]
-import { io } from 'socket.io-client';
+import { Link } from '../client/src/link.ts';
+import { ServerClock } from '../shared/clock.ts';
 import type { PlayerControl, PlayerAction, PlayerView } from '../shared/types.ts';
 
 const [room, count = '4', url = 'http://localhost:3000'] = process.argv.slice(2);
@@ -36,14 +37,20 @@ function answer(c: PlayerControl): PlayerAction | null {
 }
 
 for (let i = 0; i < Number(count); i++) {
-  const socket = io(url);
   let timer: NodeJS.Timeout | null = null;
-  socket.on('connect', () => socket.emit('join', { name: `Bot ${i + 1}`, emoji: '🤖', room }));
-  socket.on('join-error', (m: { message: string }) => { console.error(m.message); process.exit(1); });
-  socket.on('view', (v: PlayerView) => {
-    if (timer) clearTimeout(timer);
-    const a = v.control && !v.paused ? answer(v.control) : null;
-    if (a) timer = setTimeout(() => socket.emit('action', a), 1500 + r(3000));
-  });
+  let token: string | null = null;
+  const link: Link<PlayerView> = new Link<PlayerView>({
+    hello: () => (token ? { role: 'player', token } : (link.socket.emit('join', { name: `Bot ${i + 1}`, emoji: '🤖', room }), null)),
+    connected: () => {},
+    other: (event, m) => {
+      if (event === 'joined') token = m.token;
+      if (event === 'join-error') { console.error(m.message); process.exit(1); }
+    },
+    view: (v) => {
+      if (timer) clearTimeout(timer);
+      const a = v.control && !v.paused ? answer(v.control) : null;
+      if (a) timer = setTimeout(() => void link.send('action', a), 1500 + r(3000));
+    },
+  }, new ServerClock(), url);
 }
 console.log(`${count} Bots spielen in Raum ${room} mit (${url}). Beenden mit Ctrl+C.`);
