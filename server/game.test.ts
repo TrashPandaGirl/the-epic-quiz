@@ -173,7 +173,7 @@ describe('million', () => {
       c.game.hostAction({ type: 'next' });
       expect(c.r().stage).toBe('reveal');
       expect((c.game.playerView(hot).control as any).title).toMatch(new RegExp(`^Frage ${n}/15 · um \\d`));
-      expect(c.game.hostView('').stage!.lines[0]).toContain(`Frage ${n}/15`);
+      expect(c.game.hostView('', '').stage!.lines[0]).toContain(`Frage ${n}/15`);
       c.game.hostAction({ type: 'next' });
     }
     expect(c.r().outcome).toMatchObject({ pid: hot, reason: 'won' });
@@ -711,7 +711,7 @@ describe('host undo', () => {
     const v = toAnswering(c);
     c.game.hostAction({ type: 'judge', correct: false });
     expect(c.score(c.ids[1])).toBe(-v);
-    expect(c.game.hostView('').undo).toBe(`✗ Falsch (−${v})`);
+    expect(c.game.hostView('', '').undo).toBe(`✗ Falsch (−${v})`);
     c.advance(3000);
     c.game.hostAction({ type: 'undo' });
     expect(c.score(c.ids[1])).toBe(0);
@@ -723,12 +723,12 @@ describe('host undo', () => {
   });
   it('steps back several actions, skips no-ops, refuses while paused', () => {
     const c = setup(2, 'board');
-    expect(c.game.hostView('').undo).toBe('Runde starten');
+    expect(c.game.hostView('', '').undo).toBe('Runde starten');
     c.game.hostAction({ type: 'judge', correct: true }); // nobody buzzed: no-op
-    expect(c.game.hostView('').undo).toBe('Runde starten');
+    expect(c.game.hostView('', '').undo).toBe('Runde starten');
     c.game.hostAction({ type: 'adjust', pid: c.ids[0], delta: 450 });
     c.game.hostAction({ type: 'adjust', pid: c.ids[0], delta: -150 });
-    expect(c.game.hostView('').undo).toBe('-150 Punkte – P0');
+    expect(c.game.hostView('', '').undo).toBe('-150 Punkte – P0');
     c.game.hostAction({ type: 'pause' });
     c.game.hostAction({ type: 'undo' });
     expect(c.score(c.ids[0])).toBe(300);
@@ -736,7 +736,7 @@ describe('host undo', () => {
     c.game.hostAction({ type: 'undo' });
     c.game.hostAction({ type: 'undo' });
     expect(c.score(c.ids[0])).toBe(0);
-    expect(c.game.hostView('').undo).toBe('Runde starten');
+    expect(c.game.hostView('', '').undo).toBe('Runde starten');
   });
   it('restores the time that was left on the round timer', () => {
     const c = setup(2, 'q1');
@@ -754,7 +754,7 @@ describe('host undo', () => {
     c.game.hostAction({ type: 'undo' });
     expect(c.game.state.phase).toBe('round');
     c.game.hostAction({ type: 'start', settings: c.game.state.settings });
-    expect(c.game.hostView('').undo).toBeNull();
+    expect(c.game.hostView('', '').undo).toBeNull();
   });
 });
 
@@ -782,7 +782,13 @@ describe('malformed input', () => {
     expect(c.game.tvView('', '').music).toBe('low');
     c.game.hostAction({ type: 'music', level: 'off' });
     c.game.hostAction({ type: 'toLobby' });
-    expect(c.game.hostView('').music).toBe('off');
+    expect(c.game.hostView('', '').music).toBe('off');
+  });
+  it('the host has the QR code while a game runs, the TV in the lobby', () => {
+    const c = setup(2);
+    expect([c.game.hostView('', 'qr').qr, c.game.tvView('', 'qr').qr]).toEqual(['qr', '']);
+    c.game.hostAction({ type: 'toLobby' });
+    expect([c.game.hostView('', 'qr').qr, c.game.tvView('', 'qr').qr]).toEqual(['', 'qr']);
   });
   it('host rename ignores non-string names', () => {
     const c = setup(2);
@@ -878,7 +884,7 @@ describe('ohne Quizmaster', () => {
     for (const mode of ['board', 'million', 'smart10', 'q1', 'estimate', 'blitz'] as GameMode[]) {
       const c = solo(5, mode);
       if (mode === 'board') buzzIn(c, c.ids[0]);
-      const stage = c.game.hostView('').stage!;
+      const stage = c.game.hostView('', '').stage!;
       expect(stage.answer).toBeUndefined();
       expect(stage.lines).toEqual(['Lösungen sind ausgeblendet, weil alle mitspielen.']);
       expect(stage.buttons.some((b) => b.action.type === 'judge')).toBe(false);
@@ -1131,7 +1137,7 @@ describe('gemeinsamer Zeitpunkt', () => {
     const { game, ids, now } = shared(2, 'estimate');
     expect(game.tvView('', '').showAt).toBe(now() + LEAD);
     for (const id of ids) expect(game.playerView(id).showAt).toBe(now() + LEAD);
-    expect(game.hostView('').showAt).toBe(0);
+    expect(game.hostView('', '').showAt).toBe(0);
   });
 
   it('the time to answer starts when the question is visible', () => {
@@ -1248,7 +1254,7 @@ describe('Bereit-Check und Vorausschicken', () => {
     advance(green - READY.aheadMs - now());
     expect(r().stage).toBe('open');
     expect(game.playerView(ids[0])).toMatchObject({ held: true, showAt: green });
-    expect(game.hostView('').showAt).toBe(green); // nor does the host's panel run ahead
+    expect(game.hostView('', '').showAt).toBe(green); // nor does the host's panel run ahead
     arrive();
     expect(game.playerView(ids[0])).toMatchObject({ held: false, showAt: green });
     advance(500);
@@ -1381,5 +1387,20 @@ describe('Bereit-Check und Vorausschicken', () => {
     expect(game.join('Tobi', '🦊', key)).toBe(game.join('Tobi', '🦊', key));
     expect(game.byToken(key)?.name).toBe('Tobi');
     expect(game.join('Tobi', '🦊').name).toBe('Tobi 2');
+  });
+
+  it('a new phone takes over the seat: same player and points, the old phone is out', () => {
+    const c = setup(2, 'estimate');
+    const [p] = c.game.state.players;
+    p.score = 450;
+    const old = p.token;
+    const key = 'cd'.repeat(12);
+    expect(c.game.named(' p0 ')).toBe(p);
+    expect(c.game.takeOver(p, key).id).toBe(c.ids[0]);
+    expect(c.game.byToken(old)).toBeUndefined();
+    expect(c.game.join('P0', '🙂', key)).toBe(p); // asked again after a broken connection
+    expect(c.game.state.players).toHaveLength(2);
+    expect(c.game.playerAction(c.ids[0], { type: 'number', value: 7 })).toBe(true);
+    expect(p.score).toBe(450);
   });
 });

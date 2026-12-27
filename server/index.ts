@@ -7,13 +7,13 @@ import { randomInt } from 'node:crypto';
 import express from 'express';
 import QRCode from 'qrcode';
 import { Server, type Socket } from 'socket.io';
-import type { FxEvent, HostAction, PlayerAction, Sent } from '../shared/types.ts';
+import type { FxEvent, HostAction, JoinRequest, PlayerAction, Sent } from '../shared/types.ts';
 import { Once, gzipped, latestOnly } from './delivery.ts';
 import { Game, type GameState } from './game.ts';
 import { clientAddress, parsePublicUrl } from './online.ts';
 import { Catalog, loadCatalog } from './questions.ts';
 import { SCORING } from './scoring.ts';
-import { LEFT_MS, Presence } from './presence.ts';
+import { GONE_MS, LEFT_MS, Presence } from './presence.ts';
 import { SAMPLES, type Sample, leadMs, slowest, tripMs, weak } from './signal.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -137,7 +137,7 @@ let join = { joinUrl: '', qr: '' };
 function viewFor(s: Socket) {
   const w = who(s);
   if (w.role === 'tv') return game.tvView(join.joinUrl, join.qr);
-  if (w.role === 'host') return game.hostView(join.joinUrl);
+  if (w.role === 'host') return game.hostView(join.joinUrl, join.qr);
   return w.role === 'player' ? game.playerView(w.pid) : null;
 }
 
@@ -288,6 +288,14 @@ setInterval(safe('presence', () => {
 
 setInterval(() => { for (const s of io.sockets.sockets.values()) measureLag(s); }, LAG_EVERY_MS).unref();
 
+/** This player's other devices are out: kicked, or somebody plays on with a new phone. */
+function unseat(pid: string, except?: Socket) {
+  for (const s of io.sockets.sockets.values()) {
+    const w = who(s);
+    if (s !== except && w.role === 'player' && w.pid === pid) { s.data.who = { role: 'none' }; s.emit('need-join', { roomCode: game.state.roomCode }); }
+  }
+}
+
 io.on('connection', (socket) => {
   // The same page came back on a new connection: the old one is dead, even if nobody has noticed yet.
   const page = socket.handshake.auth.page;
@@ -323,10 +331,18 @@ io.on('connection', (socket) => {
     changed();
   }));
 
-  socket.on('join', safe('join', (msg: { name: string; emoji: string; room: string; key?: string }) => {
+  socket.on('join', safe('join', (msg: JoinRequest) => {
     if (!msg || typeof msg !== 'object') return;
     if (String(msg.room ?? '').trim().toUpperCase() !== game.state.roomCode) { socket.emit('join-error', { message: 'Falscher Raumcode – schau auf den Fernseher.' }); return; }
-    const p = game.join(String(msg.name ?? ''), String(msg.emoji ?? ''), typeof msg.key === 'string' && /^[0-9a-f]{24}$/.test(msg.key) ? msg.key : undefined);
+    const name = String(msg.name ?? '');
+    const key = typeof msg.key === 'string' && /^[0-9a-f]{24}$/.test(msg.key) ? msg.key : undefined;
+    // Joined already, only the answer got lost? Then there is nothing to ask.
+    const same = key && game.byToken(key) ? undefined : game.named(name);
+    const away = !!same && (!game.connected.has(same.id) || presence.quietFor(same.id, game.now()) >= GONE_MS);
+    if (same && away && msg.claim === 'ask') { socket.emit('join-taken', { name: same.name }); return; }
+    if (same && !away && msg.claim === 'yes') { socket.emit('join-error', { message: `${same.name} ist schon wieder im Spiel.` }); return; }
+    const p = same && msg.claim === 'yes' ? game.takeOver(same, key) : game.join(name, String(msg.emoji ?? ''), key);
+    unseat(p.id, socket);
     socket.data.who = { role: 'player', pid: p.id };
     presence.hear(p.id, game.now());
     if (!confirms(socket)) game.absent.add(p.id);
@@ -355,12 +371,7 @@ io.on('connection', (socket) => {
       if (msg.again && !game.stillFits(msg.ticket)) return false;
       const a = msg.action;
       game.hostAction(a);
-      if (a.type === 'kick') {
-        for (const s of io.sockets.sockets.values()) {
-          const w = who(s);
-          if (w.role === 'player' && w.pid === a.pid) { s.data.who = { role: 'none' }; s.emit('need-join', { roomCode: game.state.roomCode }); }
-        }
-      }
+      if (a.type === 'kick') unseat(a.pid);
       changed();
       return true;
     });

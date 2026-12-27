@@ -74,7 +74,7 @@ function run(mode: GameMode, length: GameLength, seed: number, variant: Variant)
       const a = c && botAction(c, rnd);
       if (a) game.playerAction(pid, a);
     } else if (roll < 0.8 && variant === 'host') {
-      const st = game.hostView('').stage;
+      const st = game.hostView('', '').stage;
       const buttons = st?.buttons ?? [];
       if (buttons.length) game.hostAction(buttons[Math.floor(rnd() * buttons.length)].action);
     } else {

@@ -501,6 +501,11 @@ body[data-route='tv'] { font-size: min(1.25vw, 2.222vh); overflow: hidden; }
 .seg .btn { flex: 1 1 auto; min-height: 44px; }
 .host .music { display: flex; align-items: center; gap: 16px; }
 .host .music .seg { flex: 1; }
+.rejoin { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.rejoin img { flex: none; width: min(220px, 100%); padding: 10px; background: #fff; image-rendering: pixelated; } /* phones need the white edge to find the code */
+.rejoin > div { flex: 1 1 200px; min-width: 0; display: grid; gap: 8px; }
+.rejoin p { margin: 0; line-height: 1.35; overflow-wrap: anywhere; }
+.rejoin .muted { font-size: 0.85rem; }
 .plan-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .plan-list li { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .plan-list .n { flex: 1; min-width: 0; font-weight: 700; }

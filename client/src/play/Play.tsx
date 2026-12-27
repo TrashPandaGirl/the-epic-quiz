@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { PlayerView, Turn } from '../../../shared/types.ts';
+import type { JoinRequest, PlayerView, Turn } from '../../../shared/types.ts';
 import { ceremonyStep, placeGroups } from '../../../shared/ceremony.ts';
 import { newId } from '../link.ts';
 import { play, unlockAudio } from '../sound.ts';
@@ -42,6 +42,23 @@ function Join({ room, error, joining, onJoin }: { room: string; error: string; j
   );
 }
 
+/** Somebody of this name is in the game but offline: the same person with another phone, or a namesake? */
+function IsItYou({ name, joining, onAnswer }: { name: string; joining: boolean; onAnswer: (yes: boolean) => void }) {
+  return (
+    <main className="phone">
+      <div className="phone-wait"><div role="status">
+        <p>{name} spielt schon mit und ist gerade offline.</p>
+        <h1>Bist du das?</h1>
+        <p>Mit „Ja“ spielst du hier mit allen Punkten weiter.</p>
+      </div></div>
+      <div className="lockbar">
+        <button className="btn main block" disabled={joining} onClick={() => onAnswer(true)}>{joining ? 'Wird gesendet …' : `Ja, ich bin ${name}`}</button>
+        <button className="btn block" disabled={joining} onClick={() => onAnswer(false)}>Nein, neu mitspielen</button>
+      </div>
+    </main>
+  );
+}
+
 /** Nothing to do here: your own color and sign fill the phone, the same as your tile on the TV. */
 function Waiting({ emoji, over, title, children }: { emoji: string; over?: string; title: string; children?: React.ReactNode }) {
   return <div className="phone-wait"><div><span className="sign">{emoji}</span>{over && <p>{over}</p>}<h1 className={title.length > 36 ? 'long' : ''}>{title.replaceAll(' · ', '\u00a0· ')}</h1>{children && <p>{children}</p>}</div></div>;
@@ -73,17 +90,19 @@ export function Play() {
   const [needJoin, setNeedJoin] = useState(false);
   const [error, setError] = useState('');
   // Sent again after a broken connection. The key makes sure that the server never takes it for a second person.
-  const request = useRef<{ name: string; emoji: string; room: string; key: string } | null>(null);
+  const request = useRef<JoinRequest | null>(null);
+  const [taken, setTaken] = useState<{ name: string; request: JoinRequest } | null>(null);
   const [joining, setJoining] = useState(false);
   const settled = () => { request.current = null; setJoining(false); };
   const conn = useConn<PlayerView>(() => ({ role: 'player', token: storage.get(TOKEN) }), {
-    joined: (m: { token: string }) => { storage.set(TOKEN, m.token); setNeedJoin(false); setError(''); settled(); },
+    joined: (m: { token: string }) => { storage.set(TOKEN, m.token); setNeedJoin(false); setError(''); setTaken(null); settled(); },
     'need-join': () => {
       storage.set(TOKEN, null);
       setNeedJoin(true);
       if (request.current) conn.emit('join', request.current);
     },
-    'join-error': (m: { message: string }) => { setError(m.message); settled(); },
+    'join-error': (m: { message: string }) => { setError(m.message); setTaken(null); settled(); },
+    'join-taken': (m: { name: string }) => { if (request.current) setTaken({ name: m.name, request: request.current }); setError(''); settled(); },
   });
   const v = conn.view;
   useRoundAccent(v?.round?.kind);
@@ -115,12 +134,13 @@ export function Play() {
     play('turn');
   }, [onTurn]);
 
-  const join = (name: string, emoji: string, room: string) => {
-    request.current = { name, emoji, room, key: newId() };
+  const join = (r: JoinRequest) => {
+    request.current = r;
     setJoining(true);
-    conn.emit('join', request.current);
+    conn.emit('join', r);
   };
-  if (needJoin) return <Join room={roomFromUrl} error={error} joining={joining} onJoin={join} />;
+  if (needJoin && taken) return <IsItYou name={taken.name} joining={joining} onAnswer={(yes) => join({ ...taken.request, claim: yes ? 'yes' : 'no' })} />;
+  if (needJoin) return <Join room={roomFromUrl} error={error} joining={joining} onJoin={(name, emoji, room) => join({ name, emoji, room, key: newId(), claim: 'ask' })} />;
   if (!v || !v.me) return <main className="phone"><div className="phone-wait">{conn.connected ? 'Einen Moment …' : 'Verbinde mit dem Spiel … (gleiches WLAN?)'}</div></main>;
 
   const me = v.me;

@@ -187,6 +187,8 @@ export interface PlayerView extends Pick<CommonView, 'serverNow' | 'showAt' | 'h
 }
 export interface HostView extends CommonView {
   role: 'host';
+  /** Way back in for whoever lost the page; empty in the lobby, where the TV shows it. */
+  qr: string;
   settings: GameSettings;
   stage: HostRoundView | null;
   /** Label of the host action that 'undo' would take back, or null. */
@@ -194,6 +196,13 @@ export interface HostView extends CommonView {
   catalog: { categories: number; questions: Record<QuestionType, number>; unused: Record<QuestionType, number>; own: { total: number; unused: number } };
 }
 export type AnyView = TvView | PlayerView | HostView;
+
+/**
+ * Client -> server: joining. `key` is chosen by the phone and makes asking twice harmless.
+ * `claim`: what to do if somebody of this name is in the game but offline. 'ask' = send 'join-taken' back,
+ * 'yes' = that is me, give me the seat, 'no' = that is somebody else. Pages opened before an update leave it out.
+ */
+export interface JoinRequest { name: string; emoji: string; room: string; key?: string; claim?: 'ask' | 'yes' | 'no' }
 
 /** Client -> server: an action with everything needed to repeat it safely after the connection broke. */
 export interface Sent<A> { id: string; action: A; ticket?: string; /** Sent before, no answer came. */ again?: boolean }

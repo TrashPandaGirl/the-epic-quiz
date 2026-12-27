@@ -122,6 +122,22 @@ function Players({ v, send }: { v: HostView; send: (a: HostAction) => void }) {
   );
 }
 
+/** The TV shows the code only in the lobby. Here it stays in reach for whoever drops out in the middle of a game. */
+function Rejoin({ v }: { v: HostView }) {
+  const gone = v.players.filter((p) => !p.connected).map((p) => p.name);
+  return (
+    <section className="card rejoin">
+      <img src={v.qr} alt="QR-Code zum Mitspielen" />
+      <div>
+        <h2>Zurück ins Spiel</h2>
+        {gone.length > 0 && <p role="status"><b>{names(gone)}</b> {gone.length > 1 ? 'sind' : 'ist'} offline.</p>}
+        <p>Code scannen, dann geht es mit allen Punkten weiter. Auf einem anderen Handy denselben Namen eingeben.</p>
+        <p className="muted">{v.joinUrl}</p>
+      </div>
+    </section>
+  );
+}
+
 export function Host() {
   const [authed, setAuthed] = useState<boolean | null>(null);
   const conn = useConn<HostView>(() => (storage.get(PIN) ? { role: 'host', pin: storage.get(PIN) } : null), {
@@ -181,7 +197,7 @@ export function Host() {
         <div className="seg">{MUSIC.map((m) => <button key={m.id} className={`btn ${v.music === m.id ? 'selected' : ''}`} aria-pressed={v.music === m.id} onClick={() => send({ type: 'music', level: m.id })}>{m.label}</button>)}</div>
       </section>
       <Players v={v} send={send} />
-      <p className="muted" style={{ fontSize: '0.85rem' }}>Spieler beitreten über: {v.joinUrl}</p>
+      {v.qr ? <Rejoin v={v} /> : <p className="muted" style={{ fontSize: '0.85rem' }}>Spieler beitreten über: {v.joinUrl}</p>}
     </main>
   );
 }

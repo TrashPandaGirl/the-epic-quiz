@@ -90,6 +90,8 @@ Im Ultimate-Modus zählt die erste Hälfte ×1, die zweite ×1,5, die letzte Run
 
 **Wer ist dran?** Weiß heißt in jeder Runde: Auf diese Person warten alle. Ihr ganzes Handy wird weiß, auf den anderen Handys steht ihr Name in einem weißen Balken, am Fernseher ist ihr Schild weiß. Keine Runde und kein Spieler hat Weiß als eigene Farbe, und Rot bleibt für „falsch“ und Minuspunkte. Zusätzlich spielt das Handy, das dran ist, einen kurzen Ton und vibriert, am heißen Stuhl nur beim Hinsetzen. iPhones können im Browser nicht vibrieren und bleiben im Stumm-Modus eventuell still.
 
+**Rausgeflogen?** Während des Spiels zeigt das Panel den QR-Code unter der Spielerliste, dazu, wer gerade offline ist. Im selben Browser wie vorher geht es sofort mit Namen und Punkten weiter. Auf einem anderen Handy denselben Namen eingeben: Ist diese Person gerade offline, fragt das Handy „Bist du das?“. Mit „Ja“ übernimmt es Platz und Punkte, das alte Handy ist dann raus. Das Spiel prüft nicht, wer da antwortet, online also ein Auge darauf haben.
+
 **Musik:** Der Fernseher spielt Hintergrundmusik, sobald dort einmal für den Ton geklickt wurde. Jede Runde hat ihr eigenes Stück, bei laufender Uhr spielt es sparsamer. Beim Vorlesen am Board und bis zum Buzzern ist es still. Im Panel lässt sich die Musik jederzeit auf Aus, Leise oder Laut stellen. Die Stücke stehen als Noten in `client/src/tv/music.ts`, es gibt keine Audiodateien.
 
 **Abwechslung:** Fragen und Board-Kategorien kommen zuerst aus den Themen, die in diesem Spiel am seltensten dran waren. Eigene Fragen haben weiterhin Vorrang.

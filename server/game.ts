@@ -79,6 +79,8 @@ const UNDO_DEPTH = 10;
 /** What may count without being confirmed. Not on the hot seat ('lock'): there, running out of time leaves with the bank. */
 const PICKABLE = new Set<PlayerAction['type']>(['choose', 'number', 'text', 'wager', 'order', 'cell', 'category', 'smart10', 'q1']);
 
+const cleanName = (name: string) => name.trim().slice(0, 16) || 'Spieler';
+
 const id = (n = 6) => randomBytes(n).toString('base64url');
 
 export function newRoomCode(random: () => number = Math.random): string {
@@ -149,12 +151,23 @@ export class Game {
   join(name: string, emoji: string, key?: string): Player {
     const known = key && this.byToken(key);
     if (known) return known;
-    const clean = name.trim().slice(0, 16) || 'Spieler';
+    const clean = cleanName(name);
     let unique = clean;
-    for (let i = 2; this.state.players.some((p) => p.name.toLowerCase() === unique.toLowerCase()); i++) unique = `${clean} ${i}`;
+    for (let i = 2; this.named(unique); i++) unique = `${clean} ${i}`;
     const p: Player = { id: id(), token: key ?? id(16), name: unique, emoji: emoji.slice(0, 8) || '🙂', color: this.freeColor(), score: 0 };
     this.state.players.push(p);
     this.fxSink('join');
+    return p;
+  }
+
+  named(name: string): Player | undefined {
+    const wanted = cleanName(name).toLowerCase();
+    return this.state.players.find((p) => p.name.toLowerCase() === wanted);
+  }
+
+  /** Same person, other phone: only the new one can play from now on. */
+  takeOver(p: Player, key?: string): Player {
+    p.token = key ?? id(16);
     return p;
   }
 
@@ -673,13 +686,13 @@ export class Game {
     };
   }
 
-  hostView(joinUrl: string): HostView {
+  hostView(joinUrl: string, qr: string): HostView {
     const s = this.state;
     let stage = s.phase === 'round' && s.round ? this.module!.host(s.round, this.ctx()) : null;
     // Whoever holds the panel is playing too: no question data, no answers.
     if (stage && s.settings.noHost) stage = { title: stage.title, lines: ['Lösungen sind ausgeblendet, weil alle mitspielen.'], buttons: stage.buttons.filter((b) => b.action.type !== 'judge') };
     // The host's own clicks answer at once; what comes by itself appears together with everybody else's.
     const now = s.ahead ? {} : { showAt: 0, held: false };
-    return { ...this.common(), ...now, ticket: this.hostTicket(), joinUrl, role: 'host', settings: s.settings, stage, undo: this.undoStack.at(-1)?.label ?? null, catalog: this.catalog.stats() };
+    return { ...this.common(), ...now, ticket: this.hostTicket(), joinUrl, qr: s.phase === 'lobby' ? '' : qr, role: 'host', settings: s.settings, stage, undo: this.undoStack.at(-1)?.label ?? null, catalog: this.catalog.stats() };
   }
 }

@@ -88,7 +88,7 @@ export class Link<V extends AnyView> {
     socket.on('view', (v: V, arrived?: () => void) => { arrived?.(); this.receive(v); });
     socket.on('lag', (answer: () => void) => answer()); // the server measures this page's delay
     socket.on('fx', (e: FxEvent) => { this.at(e.at, () => this.on.fx?.(e)); });
-    for (const event of ['auth', 'joined', 'need-join', 'join-error', 'waiting']) {
+    for (const event of ['auth', 'joined', 'need-join', 'join-error', 'join-taken', 'waiting']) {
       socket.on(event, (msg) => {
         if (event === 'joined' || (event === 'auth' && msg.ok)) this.identified();
         if (event === 'need-join') this.outbox.splice(0).forEach((w) => w.answer(false));
