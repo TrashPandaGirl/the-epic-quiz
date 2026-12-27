@@ -184,7 +184,8 @@ export const million: RoundModule<MillionState, MillionOpts> = {
     const isHot = pid === s.hot;
     if (s.stage === 'fastest' && a.type === 'order' && eligibleForSeat(s, ctx).includes(pid) && !(pid in s.ffAnswers)) {
       if (!Array.isArray(a.order) || a.order.length !== 4 || [...a.order].sort().join() !== '0,1,2,3' || !a.order.every(Number.isInteger)) return;
-      const elapsed = M.fastestSeconds * 1000 - ((s.deadline ?? 0) - ctx.now()); // from the deadline, because a pause moves it
+      const total = M.fastestSeconds * 1000;
+      const elapsed = Math.min(total, total - ((s.deadline ?? 0) - ctx.now())); // from the deadline, because a pause moves it
       s.ffAnswers[pid] = { order: a.order, ms: deviceTime(ctx, pid, elapsed, a.reaction) };
       ctx.fx('lock');
       if (eligibleForSeat(s, ctx).every((id) => id in s.ffAnswers)) finishFastest(s, ctx);

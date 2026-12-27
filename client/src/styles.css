@@ -479,6 +479,7 @@ body[data-route='tv'] { font-size: min(1.25vw, 2.222vh); overflow: hidden; }
 .lock small { font-size: 0.85rem; font-weight: 700; }
 .lock.ready { margin-bottom: 5px; border: 0; background: var(--text); color: var(--bg); box-shadow: 0 5px 0 var(--slab); animation: pop 0.2s ease-out, pulse 1.4s 0.2s infinite; }
 .lock.ready:active { transform: translateY(4px); animation: none; }
+.lock.soon small { font-size: 1.05rem; font-weight: 900; font-variant-numeric: tabular-nums; }
 .lock.done { border: 0; background: var(--slab); color: var(--good); }
 .lock.done small { color: var(--text); }
 

@@ -52,6 +52,17 @@ describe('phone connection', () => {
     expect(new Set(pages).size).toBe(1); // the server can tell that it is the same page
   });
 
+  it('after a broken connection only the latest pick is repeated', async () => {
+    const { link, line, got } = await setup();
+    line.silence();
+    const pick = (index: number) => link.send('action', { type: 'pick', action: { type: 'choose', index } });
+    const first = pick(1);
+    const second = pick(2);
+    setTimeout(line.cut, 50);
+    expect(await Promise.all([first, second])).toEqual([false, true]);
+    expect(got.map((m: any) => m.action.action.index)).toEqual([2]);
+  });
+
   it('an open tap uncovers a connection that died silently', async () => {
     const { link, line, got } = await setup();
     line.silence();

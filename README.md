@@ -81,7 +81,7 @@ Ultimate (kurz/mittel/lang) mischt alle Runden; dazu gibt es jede Runde als Einz
 | Näher dran | Schätzfrage, die drei Nächsten punkten |
 | Die Million | Auswahlfrage → heißer Stuhl, 15 Stufen, 3 Joker, alle anderen raten mit |
 | Zehn auf einen Streich | Bis zu 10 Antworten reihum, Chips sichern oder alles riskieren. Alle haben gleich viele Züge: bei 3 Spielern 9 Felder, bei 4 sind es 8, bei 5 sind es 10. Ab 6 Spielern hat jeder einen Zug pro Frage. |
-| Ein Hinweis ist falsch | Hinweise nacheinander, der erste stimmt immer. Früh einloggen = mehr Punkte, danach den falschen Hinweis markieren = Bonus |
+| Ein Hinweis ist falsch | Hinweise nacheinander, der erste stimmt immer. Früh festlegen = mehr Punkte, danach den falschen Hinweis markieren = Bonus |
 | Alles oder nichts | Finale mit geheimem Einsatz (mindestens ein Drittel der eigenen Punkte, damit auch ein großer Vorsprung noch kippen kann) und freier Antwort (ohne Quizmaster: vier Antworten) |
 
 Im Ultimate-Modus zählt die erste Hälfte ×1, die zweite ×1,5, die letzte Runde vor dem Finale ×2. Wer hinten liegt, wählt Kategorien bzw. beginnt. Gleichstand am Ende → Schätzfrage als Stechen.
@@ -94,7 +94,11 @@ Im Ultimate-Modus zählt die erste Hälfte ×1, die zweite ×1,5, die letzte Run
 
 **Eigene Reihenfolge:** Im Panel unter „Ablauf“ die Runden mit ▲▼ verschieben. Das Finale bleibt am Ende, die Multiplikatoren richten sich nach der Position.
 
-**Einloggen:** In jeder Runde gleich: antippen, dann unten in der Leiste bestätigen (Gold = noch offen, Grün = eingeloggt). Wer das vergisst, verliert nichts: Bei Zeitablauf zählt die Auswahl. Ausnahmen sind der heiße Stuhl (Ausstieg mit dem erreichten Betrag) und „Zehn auf einen Streich“ (Passen). Bei Tempo und beim Mitraten zählt der Tipp sofort. Bei „Ein Hinweis ist falsch“ lässt sich der falsche Hinweis auch nach dem Einloggen bis zur Auflösung markieren.
+**Angetippt zählt:** Was am Handy ausgewählt ist, zählt bei Zeitablauf, auch wenn es falsch ist. Das Spiel kennt die Auswahl ab dem Antippen, ein Abriss der Verbindung kurz vor Schluss schadet also nicht. In der Leiste unten steht, was zählt, in den letzten 3 Sekunden mit Countdown. „Festlegen“ macht die Auswahl vorher endgültig: Dann geht es schneller weiter, und bei „Ein Hinweis ist falsch“ gibt es mehr Punkte. Wer nichts auswählt, bekommt nichts, am Board kostet das den Feldwert. Beendet die Spielleitung eine Frage für alle vorzeitig, zählt die Auswahl ebenso. Schätzungen lassen sich nach dem Abgeben noch ändern, eine Änderung gilt aber erst, wenn sie auch abgegeben ist.
+
+- **Heißer Stuhl:** Hier zählt nur, was endgültig eingeloggt ist. Bei Zeitablauf steigt man mit dem erreichten Betrag aus.
+- **Tempo und Mitraten:** Der Tipp zählt sofort, bei Tempo ist schon der erste endgültig.
+- **Ein Hinweis ist falsch:** Den falschen Hinweis kann man auch nach dem Festlegen bis zur Auflösung markieren.
 
 **Faire Zeiten:** Jedes Handy misst selbst, eine langsame Leitung kostet also kaum etwas, auch online:
 

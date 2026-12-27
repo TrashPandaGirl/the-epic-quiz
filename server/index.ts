@@ -343,7 +343,7 @@ io.on('connection', (socket) => {
       game.outage.set(w.pid, outage(socket));
       const halted = game.state.noPhones; // a tap also ends the wait for the phones
       const counted = game.playerAction(w.pid, msg.action, msg.ticket);
-      if (counted || halted) changed();
+      if ((counted && msg.action.type !== 'pick') || halted) changed(); // a pick changes nobody's screen
       return counted;
     });
   }));

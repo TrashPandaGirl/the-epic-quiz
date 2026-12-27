@@ -53,7 +53,7 @@ export function useConn<V extends AnyView>(hello: () => Record<string, unknown> 
   return {
     view, connected, waiting: connected ? waiting : [],
     emit: (event, msg) => link.current?.socket.emit(event, msg),
-    act: (a) => { navigator.vibrate?.(15); return link.current!.send('action', a); },
+    act: (a) => { if (a.type !== 'pick') navigator.vibrate?.(15); return link.current!.send('action', a); },
     host: (a) => link.current!.send('host', a),
   };
 }

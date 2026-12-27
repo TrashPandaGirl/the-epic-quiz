@@ -143,7 +143,7 @@ export const q1: RoundModule<Q1State, Q1Opts> = {
       title: `Ein Hinweis ist falsch ${s.index + 1}/${s.count} · ${q.category}`,
       lines: [
         ...q.hints.map((h, i) => `${i < s.shown ? '👁' : '·'} ${i === q.falseHint ? '❌' : '✔︎'} ${h}`),
-        `${Object.keys(s.locks).length}/${ctx.players().length} eingeloggt`,
+        `${Object.keys(s.locks).length}/${ctx.players().length} festgelegt`,
       ],
       answer: q.options[q.correct],
       buttons: s.stage === 'hints'
@@ -151,6 +151,7 @@ export const q1: RoundModule<Q1State, Q1Opts> = {
         : [{ label: 'Weiter', action: { type: 'next' }, tone: 'main' }],
     };
   },
+  staysOpen: (s) => s.shown < 4,
   upNext: (s) => (s.stage === 'hints' ? s.shown < 4 : s.index + 1 < s.count),
   questionId: (s) => s.q?.id ?? null,
 };

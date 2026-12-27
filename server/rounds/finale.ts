@@ -115,8 +115,8 @@ export const finale: RoundModule<FinaleState, {}> = {
     if (!s.q) return { ui: 'wait', title };
     if (s.stage === 'wager') {
       const min = minWager(ctx, pid);
-      const rule = min > 0 ? ` Mindestens ${fmt(min)}, ein Drittel deiner Punkte. Das gilt auch, wenn die Zeit abläuft.` : '';
-      return { ui: 'wager', title, text: `Kategorie: ${s.q.category}. Wie viel setzt du?${rule}`, min, max: maxWager(ctx, pid), submitted: s.wagers[pid] ?? null };
+      const rule = min > 0 ? ` Mindestens ${fmt(min)}, ein Drittel deiner Punkte. Das gilt auch, wenn du nichts auswählst.` : '';
+      return { ui: 'wager', title, text: `Kategorie: ${s.q.category}. Wie viel setzt du?${rule}`, min, max: maxWager(ctx, pid), untouched: min, submitted: s.wagers[pid] ?? null };
     }
     if (s.stage === 'answer' && ctx.noHost) {
       const picked = pid in s.answers ? s.q.options.indexOf(s.answers[pid]) : null;

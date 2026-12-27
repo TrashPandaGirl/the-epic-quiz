@@ -70,7 +70,9 @@ export type PlayerAction =
   /** `shown`: how many hints this phone was showing. */
   | { type: 'q1'; answer: number; falseHint: number | null; shown?: number }
   /** Q1: mark (or clear) the false hint after the answer is locked in. */
-  | { type: 'falseHint'; hint: number | null };
+  | { type: 'falseHint'; hint: number | null }
+  /** Picked on this phone but not confirmed: `action` counts when the time runs out. null = nothing picked any more. */
+  | { type: 'pick'; action: PlayerAction | null };
 
 export type HostAction =
   | { type: 'next' }
@@ -101,7 +103,7 @@ export type PlayerControl =
   | { ui: 'choice'; title: string; act?: 'choose' | 'category'; prompt?: string; options: { label: string; disabled?: boolean }[]; selected?: number | null; locked: boolean; hint?: string; /** A tap counts at once (changeable until `locked`). Without it: pick first, then lock in. */ live?: boolean }
   | { ui: 'number'; title: string; prompt: string; unit: string; submitted: number | null }
   | { ui: 'text'; title: string; prompt: string; submitted: string | null }
-  | { ui: 'wager'; title: string; text: string; min: number; max: number; submitted: number | null }
+  | { ui: 'wager'; title: string; text: string; min: number; max: number; /** The stake if the time runs out and nothing was chosen. */ untouched: number; submitted: number | null }
   | { ui: 'buzzer'; title: string; state: 'waiting' | 'ready' | 'locked' | 'won' | 'out'; text?: string; lockedUntil?: number }
   | { ui: 'order'; title: string; prompt: string; items: string[]; submitted: boolean }
   | { ui: 'board'; title: string; categories: string[]; cells: { value: number; used: boolean }[][] }

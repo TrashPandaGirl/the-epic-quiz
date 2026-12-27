@@ -52,6 +52,8 @@ export interface GameState {
   heard?: Record<string, number>;
   /** Scores when the current round began. */
   roundScores?: Record<string, number>;
+  /** What each player has picked but not confirmed, and on which screen (`at`). */
+  picks?: Record<string, { at: string; action: PlayerAction }>;
 }
 
 export const DEFAULT_SETTINGS: GameSettings = { mode: 'ultimate', length: 'medium', shuffle: false, disabled: [], noHost: false };
@@ -71,6 +73,9 @@ interface UndoStep {
 }
 const UNDOABLE = new Set<HostAction['type']>(['judge', 'next', 'skip', 'random', 'adjust']);
 const UNDO_DEPTH = 10;
+
+/** What may count without being confirmed. Not on the hot seat ('lock'): there, running out of time leaves with the bank. */
+const PICKABLE = new Set<PlayerAction['type']>(['choose', 'number', 'text', 'wager', 'order', 'cell', 'category', 'smart10', 'q1']);
 
 const id = (n = 6) => randomBytes(n).toString('base64url');
 
@@ -336,8 +341,10 @@ export class Game {
     const round = this.state.round;
     this.planned = (round?.deadline ?? this.state.auto?.at) ?? null;
     if (round && round.deadline !== null) {
-      round.deadline = null; // the round sets a new one if it wants
-      this.module!.onTimeout(round, this.ctx());
+      if (!this.countPicks()) {
+        round.deadline = null; // the round sets a new one if it wants
+        this.module!.onTimeout(round, this.ctx());
+      }
       this.afterRoundChange();
     } else {
       this.state.auto = null;
@@ -347,6 +354,21 @@ export class Game {
     this.planned = null;
     this.armAuto();
     this.settle();
+  }
+
+  /** The question closes: whatever is picked but not confirmed counts, for better or worse. Returns whether the round has moved on by that. */
+  private countPicks(): boolean {
+    const round = this.state.round!;
+    if (this.module!.staysOpen?.(round)) return false;
+    const at = this.hostTicket();
+    const picks = Object.entries(this.state.picks ?? {});
+    this.state.picks = {};
+    for (const [pid, pick] of picks) {
+      if (pick.at !== at || !this.player(pid)) continue;
+      try { this.module!.onPlayer(round, pid, pick.action, this.ctx()); } catch (err) { console.error('⚠️  Auswahl nicht gewertet:', err); }
+      if (this.hostTicket() !== at) return true;
+    }
+    return false;
   }
 
   /** Without a host, every screen that waits for the host's main "next" button gets a timer instead. */
@@ -426,9 +448,16 @@ export class Game {
     const due = this.state.round.deadline;
     if (due !== null && this.now() >= due && (this.cleared.get(pid) ?? 0) >= due) return false; // tapped after the end
     if (ticket !== undefined && ticket !== this.ticket()) return false;
+    const picks = (this.state.picks ??= {});
+    if (a.type === 'pick') {
+      if (a.action && PICKABLE.has(a.action.type)) picks[pid] = { at: this.hostTicket(), action: a.action };
+      else delete picks[pid];
+      return true;
+    }
     const before = JSON.stringify(this.state.round);
     this.module!.onPlayer(this.state.round, pid, a, this.ctx());
     const counted = JSON.stringify(this.state.round) !== before;
+    if (counted) delete picks[pid];
     this.afterRoundChange();
     this.armAuto();
     this.settle();
@@ -570,7 +599,8 @@ export class Game {
     if (a.type === 'next' && s.phase === 'intro') { this.startRound(); return; }
     if (a.type === 'next' && s.phase === 'scores') { s.roundIndex++; s.phase = 'intro'; this.fxSink('whoosh'); return; }
     if (s.phase === 'round' && s.round) {
-      this.module!.onHost(s.round, a, this.ctx());
+      // Closing a question for everybody is like the end of its time. Skipping a single player's turn is the host's own decision.
+      if (a.type !== 'next' || this.turn() || !this.countPicks()) this.module!.onHost(s.round, a, this.ctx());
       this.afterRoundChange();
     }
   }

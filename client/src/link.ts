@@ -104,6 +104,8 @@ export class Link<V extends AnyView> {
   send(kind: 'action' | 'host', action: PlayerAction | HostAction): Promise<boolean> {
     return new Promise((answer) => {
       const w: Waiting = { kind, msg: { id: newId(), action, ticket: this.shown?.ticket }, since: null, answer };
+      // Only the latest pick matters: older ones need not be repeated.
+      if (action.type === 'pick') this.outbox = this.outbox.filter((x) => x.msg.action.type !== 'pick' || (x.answer(false), false));
       this.outbox.push(w);
       this.deliver(w);
     });

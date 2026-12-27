@@ -5,7 +5,7 @@ import { applyPhaseMultipliers, buildPlan } from './plan.ts';
 import { SCORING, blitzPoints, estimatePoints, millionBank, millionSafeAmount } from './scoring.ts';
 import { q1Points, trueHintFirst } from './rounds/q1.ts';
 import { CEREMONY, ceremonyStep, placeGroups } from '../shared/ceremony.ts';
-import type { GameMode, GameSettings } from '../shared/types.ts';
+import type { GameMode, GameSettings, PlayerAction } from '../shared/types.ts';
 
 function setup(n = 3, mode: GameMode = 'ultimate', extra: Partial<GameSettings> = {}) {
   let t = 1_000_000;
@@ -470,6 +470,124 @@ describe('topics do not repeat across rounds', () => {
     const next = fakeCatalog(1);
     new Game({ catalog: next }, JSON.parse(JSON.stringify(game.state)));
     expect(Object.values(next.heard)).toEqual([1]);
+  });
+});
+
+describe('angetippt zählt', () => {
+  type C = ReturnType<typeof setup>;
+  const pick = (c: C, pid: string, action: PlayerAction | null) => c.game.playerAction(pid, { type: 'pick', action });
+  const timeUp = (c: C) => c.advance(c.r().deadline - c.now());
+  /** Board without a host: `pid` has the buzzer. */
+  function answering(c: C, pid: string) {
+    c.game.playerAction(c.r().chooser, { type: 'cell', col: 0, row: c.r().cells[0][0].dd ? 1 : 0 });
+    timeUp(c);
+    c.advance(1000);
+    c.game.playerAction(pid, { type: 'buzz', reaction: 900 });
+    expect(c.r()).toMatchObject({ stage: 'answering', buzzed: pid });
+    return c.r().cells[0][c.r().current.row];
+  }
+
+  it('board: the option picked last counts, right up to the last moment', () => {
+    const c = setup(2, 'board', { noHost: true });
+    const cell = answering(c, c.ids[0]);
+    pick(c, c.ids[0], { type: 'choose', index: (cell.correct + 1) % 4 });
+    c.advance(c.r().deadline - c.now() - 1);
+    pick(c, c.ids[0], { type: 'choose', index: cell.correct });
+    expect(c.r().stage).toBe('answering'); // not final yet
+    c.advance(1);
+    expect(c.r()).toMatchObject({ stage: 'reveal', result: { pid: c.ids[0], correct: true } });
+    expect(c.score(c.ids[0])).toBeGreaterThan(0);
+  });
+  it('board: a wrong pick costs the points once, and the next race gets its full time', () => {
+    const c = setup(2, 'board', { noHost: true });
+    const cell = answering(c, c.ids[0]);
+    pick(c, c.ids[0], { type: 'choose', index: (cell.correct + 1) % 4 });
+    timeUp(c);
+    expect(c.r()).toMatchObject({ stage: 'open', tried: [c.ids[0]] });
+    expect(c.r().deadline).toBe(c.now() + SCORING.board.rebuzzSeconds * 1000);
+    expect(c.score(c.ids[0])).toBeLessThan(0);
+  });
+  it('board: taking the pick back means no answer; field and stake count as picked', () => {
+    const c = setup(2, 'board', { noHost: true });
+    const col = c.r().cells.findIndex((x: any[]) => x.some((k) => k.dd));
+    const row = c.r().cells[col].findIndex((k: any) => k.dd);
+    const chooser = c.r().chooser;
+    pick(c, chooser, { type: 'cell', col, row });
+    timeUp(c);
+    expect(c.r()).toMatchObject({ stage: 'wager', current: { col, row } });
+    pick(c, chooser, { type: 'wager', value: 0 });
+    timeUp(c);
+    expect(c.r()).toMatchObject({ stage: 'answering', wager: 0 });
+    pick(c, chooser, { type: 'choose', index: c.r().cells[col][row].correct });
+    pick(c, chooser, null);
+    timeUp(c);
+    expect(c.r().result).toMatchObject({ pid: chooser, correct: false });
+  });
+  it('smart10: the pick counts, without one it is a pass; the next player gets a full turn', () => {
+    const c = setup(2, 'smart10');
+    const [a, b] = c.r().order;
+    pick(c, a, { type: 'smart10', item: 0, answer: c.r().q.items[0].answer });
+    timeUp(c);
+    expect(c.r()).toMatchObject({ stage: 'turn-reveal', last: { pid: a, correct: true } });
+    timeUp(c);
+    expect(c.r()).toMatchObject({ stage: 'turn', turn: b });
+    timeUp(c);
+    expect(c.r()).toMatchObject({ stage: 'turn', turn: a, status: { [b]: 'passed' } });
+    expect(c.r().deadline).toBe(c.now() + SCORING.smart10.turnSeconds * 1000);
+  });
+  it('q1: hints keep coming, the pick counts at the very end with the value of that moment', () => {
+    const c = setup(2, 'q1');
+    pick(c, c.ids[0], { type: 'q1', answer: c.r().q.correct, falseHint: null });
+    for (const shown of [2, 3, 4]) { timeUp(c); expect(c.r()).toMatchObject({ stage: 'hints', shown, locks: {} }); }
+    timeUp(c);
+    expect(c.r().stage).toBe('reveal');
+    expect(c.score(c.ids[0])).toBe(SCORING.q1.byHintsShown[3]);
+  });
+  it('estimate: counts at the end and when the host closes; a confirmed guess is not replaced', () => {
+    const c = setup(3, 'estimate');
+    pick(c, c.ids[0], { type: 'number', value: 7 });
+    c.game.playerAction(c.ids[1], { type: 'number', value: 8 });
+    timeUp(c);
+    expect(c.r()).toMatchObject({ stage: 'reveal', guesses: { [c.ids[0]]: 7, [c.ids[1]]: 8 } });
+    c.game.hostAction({ type: 'next' });
+    pick(c, c.ids[2], { type: 'number', value: 9 });
+    c.game.hostAction({ type: 'next' });
+    expect(c.r()).toMatchObject({ stage: 'reveal', guesses: { [c.ids[2]]: 9 } });
+  });
+  it('finale: stakes and answers count, and closing the stakes never skips the question', () => {
+    const c = setup(2, 'ultimate', { noHost: true, disabled: ['blitz', 'board', 'estimate', 'million', 'smart10', 'q1'] });
+    c.game.state.players.forEach((p) => { p.score = 900; });
+    c.ids.forEach((id) => pick(c, id, { type: 'wager', value: 600 }));
+    timeUp(c);
+    expect(c.r()).toMatchObject({ stage: 'answer', wagers: { [c.ids[0]]: 600, [c.ids[1]]: 600 } });
+    pick(c, c.ids[0], { type: 'choose', index: c.r().q.correct });
+    timeUp(c);
+    expect(c.r().stage).toBe('reveal');
+    expect(c.ids.map(c.score)).toEqual([1500, 300]);
+  });
+  it('million: an unconfirmed order counts but is never quick; the hot seat still leaves with the bank', () => {
+    const c = setup(2, 'million', { noHost: true });
+    const order = [0, 1, 2, 3].map((pos) => c.r().ff.shown.indexOf(pos));
+    c.advance(1000);
+    pick(c, c.ids[0], { type: 'order', order });
+    timeUp(c);
+    expect(c.r()).toMatchObject({ stage: 'fastest-reveal', hot: c.ids[0] });
+    expect(c.r().ffAnswers[c.ids[0]].ms).toBe(SCORING.million.fastestSeconds * 1000);
+    c.game.hostAction({ type: 'next' });
+    expect(pick(c, c.ids[0], { type: 'lock', index: c.r().q.correct })).toBe(true);
+    timeUp(c);
+    expect(c.r().outcome).toMatchObject({ pid: c.ids[0], reason: 'quit' });
+  });
+  it('picks of another screen or nonsense change nothing', () => {
+    const c = setup(2, 'estimate');
+    pick(c, c.ids[0], { type: 'number', value: 7 });
+    c.game.hostAction({ type: 'skip' });
+    timeUp(c);
+    expect(c.r()).toMatchObject({ stage: 'reveal', guesses: {} });
+    c.game.hostAction({ type: 'next' });
+    for (const bad of [{ type: 'number', value: 'x' }, { type: 'quit' }, 'kaputt', { type: 'pick', action: null }]) pick(c, c.ids[0], bad as any);
+    timeUp(c);
+    expect(c.r()).toMatchObject({ stage: 'reveal', guesses: {} });
   });
 });
 

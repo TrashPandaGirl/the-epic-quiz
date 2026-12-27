@@ -46,6 +46,8 @@ export interface RoundModule<S extends RoundStateBase = any, O = any> {
   /** The next step that happens by itself brings a new question, hint or the green buzzer: it may be sent to the
    *  devices ahead of time. Never for steps that carry a solution. */
   upNext?(s: S): boolean;
+  /** The end of the timer only brings the next hint: what is picked but not confirmed stays open. */
+  staysOpen?(s: S): boolean;
   /** Tells turns within one question apart, so a delayed action never counts for a later turn. */
   turn?(s: S): string | number;
   /** The one player everybody is waiting for, if any. `you` is what to do, `others` completes the sentence after the name.
@@ -77,7 +79,7 @@ export const ROUND_INFO: Record<RoundKind, { title: string; subtitle: string; ru
   board: {
     title: 'Das Board', subtitle: '6 Kategorien · 30 Felder',
     rules: ['Wer zuletzt richtig lag, wählt ein Feld.', 'Buzzern erst bei Grün: Die kürzeste Reaktion gewinnt, Fehlstart sperrt kurz.', 'Laut antworten. Falsch kostet den Feldwert.', 'Irgendwo versteckt: das Doppelpack mit eigenem Einsatz.'],
-    rulesNoHost: ['Wer zuletzt richtig lag, wählt ein Feld.', 'Buzzern erst bei Grün: Die kürzeste Reaktion gewinnt, Fehlstart sperrt kurz.', `Dann ${SCORING.noHost.answerSeconds} Sekunden für vier Antworten am Handy. Falsch kostet den Feldwert.`, 'Irgendwo versteckt: das Doppelpack mit eigenem Einsatz.'],
+    rulesNoHost: ['Wer zuletzt richtig lag, wählt ein Feld.', 'Buzzern erst bei Grün: Die kürzeste Reaktion gewinnt, Fehlstart sperrt kurz.', `Dann ${SCORING.noHost.answerSeconds} Sekunden für vier Antworten am Handy. Falsch oder keine Antwort kostet den Feldwert.`, 'Irgendwo versteckt: das Doppelpack mit eigenem Einsatz.'],
   },
   million: {
     title: 'Die Million', subtitle: `15 Fragen, ganz oben ${fmt(SCORING.million.ladder.at(-1)!)} Punkte`,
@@ -86,11 +88,11 @@ export const ROUND_INFO: Record<RoundKind, { title: string; subtitle: string; ru
   },
   smart10: {
     title: 'Zehn auf einen Streich', subtitle: `${SCORING.smart10.chip} Punkte pro richtiger Antwort`,
-    rules: ['Reihum tippst du ein Feld an und beantwortest es. Alle haben gleich viele Züge.', 'Richtig = 1 Chip (100 Punkte). Weitermachen oder passen.', 'Falsch = alle Chips dieser Frage weg.'],
+    rules: ['Reihum tippst du ein Feld an und beantwortest es. Alle haben gleich viele Züge.', 'Richtig = 1 Chip (100 Punkte). Weitermachen oder passen.', 'Falsch = alle Chips dieser Frage weg. Ist die Zeit um, zählt, was angetippt ist.'],
   },
   q1: {
     title: 'Ein Hinweis ist falsch', subtitle: `Bis zu ${SCORING.q1.byHintsShown[0] + SCORING.q1.falseHintBonus} Punkte pro Rätsel`,
-    rules: ['Vier Hinweise, einer nach dem anderen. Der erste stimmt immer, einer der anderen ist falsch.', 'Je früher du einloggst, desto mehr Punkte (500 → 200). Falsche Antwort: −100.', 'Danach am Handy den falschen Hinweis antippen: +100, wenn auch deine Antwort stimmt.'],
+    rules: ['Vier Hinweise, einer nach dem anderen. Der erste stimmt immer, einer der anderen ist falsch.', 'Je früher du dich festlegst, desto mehr Punkte (500 → 200). Falsche Antwort: −100.', 'Danach am Handy den falschen Hinweis antippen: +100, wenn auch deine Antwort stimmt.'],
   },
   finale: {
     title: 'Alles oder nichts', subtitle: 'Das Finale',

@@ -340,8 +340,8 @@ function Q1({ v, s }: P) {
         voters={s.stage === 'reveal' ? (i) => results.filter((r) => r.answer === i).map((r) => { const p = byId(v, r.pid); return p && <Avatar key={r.pid} p={p} />; }) : undefined}
       />
       <div className="tv-sub">
-        {s.stage === 'reveal' ? (results.length ? results.map((r) => <span key={r.pid}>{r.name} <Pts n={r.gained} signed /></span>) : 'Niemand hat eingeloggt')
-          : s.allLocked ? <>Alle eingeloggt. Welcher Hinweis ist falsch? <Pts n={s.bonus} signed /></> : s.shown === 1 ? 'Der erste Hinweis stimmt immer. Einer der nächsten drei ist falsch.' : 'Je früher du einloggst, desto mehr Punkte'}
+        {s.stage === 'reveal' ? (results.length ? results.map((r) => <span key={r.pid}>{r.name} <Pts n={r.gained} signed /></span>) : 'Niemand hat geantwortet')
+          : s.allLocked ? <>Alle haben sich festgelegt. Welcher Hinweis ist falsch? <Pts n={s.bonus} signed /></> : s.shown === 1 ? 'Der erste Hinweis stimmt immer. Einer der nächsten drei ist falsch.' : 'Je früher du dich festlegst, desto mehr Punkte'}
       </div>
     </>
   );

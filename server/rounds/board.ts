@@ -265,7 +265,7 @@ export const board: RoundModule<BoardState, BoardOpts> = {
     }
     if (s.stage === 'wager') {
       if (pid !== s.chooser) return { ui: 'wait', title: 'Doppelpack!', text: `${ctx.name(s.chooser!)} setzt einen Einsatz …` };
-      return { ui: 'wager', title: 'Doppelpack!', text: `Kategorie: ${ctx.catalog.category(c!.slug).name}. Wie viel setzt du?`, min: 0, max: wagerMax(s, ctx), submitted: null };
+      return { ui: 'wager', title: 'Doppelpack!', text: `Kategorie: ${ctx.catalog.category(c!.slug).name}. Wie viel setzt du?`, min: 0, max: wagerMax(s, ctx), untouched: Math.min(wagerMax(s, ctx), cellValue(s.current!.row, ctx)), submitted: null };
     }
     if (s.stage === 'reveal') {
       const r = s.result;
