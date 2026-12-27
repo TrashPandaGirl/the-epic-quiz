@@ -33,6 +33,11 @@
     {"id": "essen-trinken-mc-028", "type": "mc", "difficulty": 5, "prompt": "Welche Garnitur macht aus einem klassischen Martini-Cocktail einen „Gibson“?", "answer": "Eine Silberzwiebel", "wrong": ["Eine Olive", "Eine Zitronenzeste", "Eine Cocktailkirsche"]},
     {"id": "essen-trinken-mc-029", "type": "mc", "difficulty": 5, "prompt": "Wofür steht die Abkürzung „DAC“ auf österreichischen Weinetiketten?", "answer": "Districtus Austriae Controllatus", "wrong": ["Denominazione Austriaca Certificata", "Domaine Autrichienne Contrôlée", "Districtus Alpinus Certificatus"]},
     {"id": "essen-trinken-mc-030", "type": "mc", "difficulty": 5, "prompt": "Aus welchem Land stammt Bobotie, ein überbackener Hackfleischauflauf mit Eierguss?", "answer": "Südafrika", "wrong": ["Brasilien", "Indonesien", "Marokko"]},
+    {"id": "essen-trinken-mc-031", "type": "mc", "difficulty": 1, "prompt": "Aus welchem Gemüse macht man Pommes frites?", "answer": "Erdäpfel (Kartoffeln)", "wrong": ["Pastinaken", "Kürbis", "Kohlrabi"]},
+    {"id": "essen-trinken-mc-032", "type": "mc", "difficulty": 2, "prompt": "Welches japanische Gericht besteht aus gesäuertem Reis, oft mit rohem Fisch?", "answer": "Sushi", "wrong": ["Ramen", "Tempura", "Teriyaki"]},
+    {"id": "essen-trinken-mc-033", "type": "mc", "difficulty": 3, "prompt": "Aus welchem Getreide wird Polenta gemacht?", "answer": "Mais", "wrong": ["Hirse", "Hafer", "Roggen"]},
+    {"id": "essen-trinken-mc-034", "type": "mc", "difficulty": 4, "prompt": "Welchen grünen Kräuterlikör stellen französische Kartäusermönche her?", "answer": "Chartreuse", "wrong": ["Bénédictine", "Pastis", "Absinth"]},
+    {"id": "essen-trinken-mc-035", "type": "mc", "difficulty": 5, "prompt": "Wie heißt in der Küchensprache das Schneiden von Kräutern oder Blättern in feine Streifen?", "answer": "Chiffonade", "wrong": ["Brunoise", "Mirepoix", "Concassé"]},
 
     {"id": "essen-trinken-estimate-001", "type": "estimate", "difficulty": 4, "prompt": "In welchem Jahr erhielt Johannes Diodato das Privileg für das erste Wiener Kaffeehaus?", "answer": 1685, "unit": ""},
     {"id": "essen-trinken-estimate-002", "type": "estimate", "difficulty": 2, "prompt": "Wie viele Liter fasst eine Doppelmagnum-Weinflasche?", "answer": 3, "unit": "Liter"},

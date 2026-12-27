@@ -33,6 +33,11 @@
     {"id": "klassik-oper-mc-028", "type": "mc", "difficulty": 5, "prompt": "Wie heißt die Haydn-Sinfonie, in deren Finale die Musiker nacheinander ihre Kerzen löschen und die Bühne verlassen?", "answer": "Abschiedssinfonie", "wrong": ["Sinfonie mit dem Paukenschlag", "Die Uhr", "Militär-Sinfonie"], "note": "Ein dezenter Hinweis an Fürst Esterházy, dass die Musiker endlich heim zu ihren Familien wollten."},
     {"id": "klassik-oper-mc-029", "type": "mc", "difficulty": 5, "prompt": "Welcher Wiener Komponist schrieb die 1925 uraufgeführte Oper „Wozzeck“?", "answer": "Alban Berg", "wrong": ["Arnold Schönberg", "Anton Webern", "Alexander Zemlinsky"]},
     {"id": "klassik-oper-mc-030", "type": "mc", "difficulty": 5, "prompt": "Welcher Komponist war von 1897 bis 1907 Direktor der Wiener Hofoper?", "answer": "Gustav Mahler", "wrong": ["Anton Bruckner", "Hugo Wolf", "Johannes Brahms"]},
+    {"id": "klassik-oper-mc-031", "type": "mc", "difficulty": 1, "prompt": "Welches Instrument hat meistens 88 Tasten?", "answer": "Klavier", "wrong": ["Akkordeon", "Cembalo", "Harfe"]},
+    {"id": "klassik-oper-mc-032", "type": "mc", "difficulty": 2, "prompt": "Welches Ballett von Tschaikowski spielt am Weihnachtsabend?", "answer": "Der Nussknacker", "wrong": ["Schwanensee", "Dornröschen", "Giselle"]},
+    {"id": "klassik-oper-mc-033", "type": "mc", "difficulty": 3, "prompt": "Wer komponierte das musikalische Märchen „Peter und der Wolf“?", "answer": "Sergei Prokofjew", "wrong": ["Igor Strawinsky", "Dmitri Schostakowitsch", "Modest Mussorgski"]},
+    {"id": "klassik-oper-mc-034", "type": "mc", "difficulty": 4, "prompt": "Wer komponierte den „Boléro“?", "answer": "Maurice Ravel", "wrong": ["Claude Debussy", "Erik Satie", "Camille Saint-Saëns"]},
+    {"id": "klassik-oper-mc-035", "type": "mc", "difficulty": 5, "prompt": "Wer komponierte die Oper „Der Freischütz“?", "answer": "Carl Maria von Weber", "wrong": ["Albert Lortzing", "Heinrich Marschner", "Otto Nicolai"]},
 
     {"id": "klassik-oper-estimate-001", "type": "estimate", "difficulty": 2, "prompt": "In welchem Jahr wurde Wolfgang Amadeus Mozart geboren?", "answer": 1756, "unit": ""},
     {"id": "klassik-oper-estimate-002", "type": "estimate", "difficulty": 4, "prompt": "Wie viele nummerierte Sinfonien umfasst das Werk von Joseph Haydn?", "answer": 104, "unit": ""},

@@ -33,6 +33,11 @@
     {"id": "geografie-mc-028", "type": "mc", "difficulty": 5, "prompt": "Neben Liechtenstein ist nur ein Staat ausschließlich von Binnenstaaten umgeben. Welcher?", "answer": "Usbekistan", "wrong": ["Kasachstan", "Turkmenistan", "Kirgisistan"], "note": "Solche Länder nennt man „doppelte Binnenstaaten“: Bis zum Meer muss man zwei Grenzen überqueren."},
     {"id": "geografie-mc-029", "type": "mc", "difficulty": 5, "prompt": "Wie heißt die größte Insel der Seychellen?", "answer": "Mahé", "wrong": ["Praslin", "La Digue", "Silhouette"]},
     {"id": "geografie-mc-030", "type": "mc", "difficulty": 5, "prompt": "Wie heißt der längste Fluss Australiens?", "answer": "Murray", "wrong": ["Murrumbidgee", "Lachlan", "Burdekin"]},
+    {"id": "geografie-mc-031", "type": "mc", "difficulty": 1, "prompt": "Auf welchem Kontinent liegt der Südpol?", "answer": "Antarktika", "wrong": ["Südamerika", "Australien", "Afrika"]},
+    {"id": "geografie-mc-032", "type": "mc", "difficulty": 2, "prompt": "Durch welche Hauptstadt fließt die Themse?", "answer": "London", "wrong": ["Dublin", "Amsterdam", "Brüssel"]},
+    {"id": "geografie-mc-033", "type": "mc", "difficulty": 3, "prompt": "Welches Gebirge in Russland gilt als Grenze zwischen Europa und Asien?", "answer": "Ural", "wrong": ["Karpaten", "Altai", "Werchojansker Gebirge"]},
+    {"id": "geografie-mc-034", "type": "mc", "difficulty": 4, "prompt": "Welcher große See liegt auf rund 3.800 Metern zwischen Peru und Bolivien?", "answer": "Titicacasee", "wrong": ["Maracaibo-See", "Poopó-See", "Nicaraguasee"]},
+    {"id": "geografie-mc-035", "type": "mc", "difficulty": 5, "prompt": "Welche Meeresstraße trennt Feuerland vom südamerikanischen Festland?", "answer": "Magellanstraße", "wrong": ["Drakestraße", "Torresstraße", "Floridastraße"]},
 
     {"id": "geografie-estimate-001", "type": "estimate", "difficulty": 2, "prompt": "Wie hoch ist der Mount Everest laut der gemeinsamen Vermessung Chinas und Nepals von 2020 (in Metern)?", "answer": 8849, "unit": "m"},
     {"id": "geografie-estimate-002", "type": "estimate", "difficulty": 3, "prompt": "Wie groß ist die Fläche Österreichs in Quadratkilometern?", "answer": 83879, "unit": "km²"},

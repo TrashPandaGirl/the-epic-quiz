@@ -33,6 +33,11 @@
     {"id": "wissenschaft-mc-028", "type": "mc", "difficulty": 5, "prompt": "Welcher deutsche Zoologe prägte 1866 den Begriff „Ökologie“?", "answer": "Ernst Haeckel", "wrong": ["Alexander von Humboldt", "Rudolf Virchow", "Justus von Liebig"]},
     {"id": "wissenschaft-mc-029", "type": "mc", "difficulty": 5, "prompt": "Welche Base ersetzt in der RNA das Thymin der DNA?", "answer": "Uracil", "wrong": ["Adenin", "Cytosin", "Guanin"]},
     {"id": "wissenschaft-mc-030", "type": "mc", "difficulty": 5, "prompt": "Wie heißt die Methode, mit der man das Alter von Holz anhand seiner Jahresringe bestimmt?", "answer": "Dendrochronologie", "wrong": ["Radiokarbonmethode", "Stratigraphie", "Palynologie"]},
+    {"id": "wissenschaft-mc-031", "type": "mc", "difficulty": 1, "prompt": "Welche Wissenschaft beschäftigt sich mit Lebewesen?", "answer": "Biologie", "wrong": ["Geologie", "Astronomie", "Informatik"]},
+    {"id": "wissenschaft-mc-032", "type": "mc", "difficulty": 2, "prompt": "Mit welchem Gerät macht man Bakterien sichtbar?", "answer": "Mikroskop", "wrong": ["Teleskop", "Periskop", "Stethoskop"]},
+    {"id": "wissenschaft-mc-033", "type": "mc", "difficulty": 3, "prompt": "Wie heißt die Wissenschaft von den Erdbeben?", "answer": "Seismologie", "wrong": ["Vulkanologie", "Hydrologie", "Paläontologie"]},
+    {"id": "wissenschaft-mc-034", "type": "mc", "difficulty": 4, "prompt": "Welcher Astronom rückte 1543 in seinem Hauptwerk die Sonne in die Mitte statt der Erde?", "answer": "Nikolaus Kopernikus", "wrong": ["Galileo Galilei", "Tycho Brahe", "Claudius Ptolemäus"]},
+    {"id": "wissenschaft-mc-035", "type": "mc", "difficulty": 5, "prompt": "Wie heißt die „Genschere“, für die es 2020 den Chemie-Nobelpreis gab?", "answer": "CRISPR/Cas9", "wrong": ["PCR", "mRNA", "Telomerase"]},
 
     {"id": "wissenschaft-estimate-001", "type": "estimate", "difficulty": 2, "prompt": "Vor wie vielen Millionen Jahren starben die Dinosaurier (abgesehen von den Vögeln) aus?", "answer": 66, "unit": "Mio. Jahre"},
     {"id": "wissenschaft-estimate-002", "type": "estimate", "difficulty": 3, "prompt": "In welchem Jahr veröffentlichten James Watson und Francis Crick ihr Modell der DNA-Doppelhelix?", "answer": 1953, "unit": ""},

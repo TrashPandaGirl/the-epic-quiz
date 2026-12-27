@@ -33,6 +33,11 @@
     {"id": "film-mc-028", "type": "mc", "difficulty": 5, "prompt": "Welcher Wiener Regisseur inszenierte die drei „Sissi“-Filme der 1950er-Jahre?", "answer": "Ernst Marischka", "wrong": ["Franz Antel", "Géza von Radványi", "Harald Reinl"]},
     {"id": "film-mc-029", "type": "mc", "difficulty": 5, "prompt": "Welcher Film von 1927 gilt als erster abendfüllender Spielfilm mit synchron gesprochenen Dialogpassagen?", "answer": "Der Jazzsänger", "wrong": ["Lichter der Großstadt", "Der blaue Engel", "Nosferatu"]},
     {"id": "film-mc-030", "type": "mc", "difficulty": 5, "prompt": "Welches Wort spricht Charles Foster Kane in „Citizen Kane“ als allerletztes, bevor er stirbt?", "answer": "Rosebud", "wrong": ["Xanadu", "Mother", "Charlie"], "note": "Erst ganz am Ende sieht man: „Rosebud“ steht auf seinem Kinderschlitten."},
+    {"id": "film-mc-031", "type": "mc", "difficulty": 1, "prompt": "Welchen Zauberschüler spielt Daniel Radcliffe?", "answer": "Harry Potter", "wrong": ["Ron Weasley", "Draco Malfoy", "Percy Jackson"]},
+    {"id": "film-mc-032", "type": "mc", "difficulty": 2, "prompt": "In welcher Komödie versteckt sich Whoopi Goldberg als Nonne im Kloster?", "answer": "Sister Act", "wrong": ["Ghost", "Rat Race", "Die Farbe Lila"]},
+    {"id": "film-mc-033", "type": "mc", "difficulty": 3, "prompt": "Wer führte bei „Titanic“ und „Avatar“ Regie?", "answer": "James Cameron", "wrong": ["Ridley Scott", "Peter Jackson", "Michael Bay"]},
+    {"id": "film-mc-034", "type": "mc", "difficulty": 4, "prompt": "Wer bekam für die Titelrolle in „Erin Brockovich“ den Oscar?", "answer": "Julia Roberts", "wrong": ["Sandra Bullock", "Meg Ryan", "Hilary Swank"]},
+    {"id": "film-mc-035", "type": "mc", "difficulty": 5, "prompt": "Welcher Japaner drehte „Die sieben Samurai“?", "answer": "Akira Kurosawa", "wrong": ["Yasujirō Ozu", "Takeshi Kitano", "Kenji Mizoguchi"]},
 
     {"id": "film-estimate-001", "type": "estimate", "difficulty": 2, "prompt": "In welchem Jahr kam der erste „Star Wars“-Film in die US-Kinos?", "answer": 1977, "unit": ""},
     {"id": "film-estimate-002", "type": "estimate", "difficulty": 3, "prompt": "Wie viele Oscars gewann „Der Herr der Ringe: Die Rückkehr des Königs“ bei der Verleihung 2004?", "answer": 11, "unit": ""},

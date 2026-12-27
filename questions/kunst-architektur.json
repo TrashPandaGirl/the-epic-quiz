@@ -33,6 +33,11 @@
     {"id": "kunst-architektur-mc-028", "type": "mc", "difficulty": 5, "prompt": "Wie heißt die 1917 gegründete niederländische Künstlerbewegung um Piet Mondrian und Theo van Doesburg?", "answer": "De Stijl", "wrong": ["Cobra", "Die Brücke", "Der Blaue Reiter"]},
     {"id": "kunst-architektur-mc-029", "type": "mc", "difficulty": 5, "prompt": "Welcher Künstler schuf die spiegelnde Edelstahlskulptur „Cloud Gate“ („The Bean“) in Chicago?", "answer": "Anish Kapoor", "wrong": ["Jeff Koons", "Richard Serra", "Antony Gormley"]},
     {"id": "kunst-architektur-mc-030", "type": "mc", "difficulty": 5, "prompt": "Unter welchem Namen wurde der Architekt Charles-Édouard Jeanneret weltberühmt?", "answer": "Le Corbusier", "wrong": ["Mies van der Rohe", "El Lissitzky", "Man Ray"]},
+    {"id": "kunst-architektur-mc-031", "type": "mc", "difficulty": 1, "prompt": "Welche Farbe entsteht, wenn man Blau und Gelb mischt?", "answer": "Grün", "wrong": ["Orange", "Violett", "Braun"]},
+    {"id": "kunst-architektur-mc-032", "type": "mc", "difficulty": 2, "prompt": "In welchem Pariser Museum hängt die „Mona Lisa“?", "answer": "Louvre", "wrong": ["Musée d’Orsay", "Centre Pompidou", "Musée Rodin"]},
+    {"id": "kunst-architektur-mc-033", "type": "mc", "difficulty": 3, "prompt": "Wer malte das Antikriegsbild „Guernica“?", "answer": "Pablo Picasso", "wrong": ["Joan Miró", "Francisco de Goya", "Diego Velázquez"]},
+    {"id": "kunst-architektur-mc-034", "type": "mc", "difficulty": 4, "prompt": "Welcher Künstler verhüllte 1995 mit Jeanne-Claude den Berliner Reichstag?", "answer": "Christo", "wrong": ["Joseph Beuys", "Banksy", "Ai Weiwei"]},
+    {"id": "kunst-architektur-mc-035", "type": "mc", "difficulty": 5, "prompt": "Wer malte aus lauter Farbpunkten „Ein Sonntagnachmittag auf der Insel La Grande Jatte“?", "answer": "Georges Seurat", "wrong": ["Edgar Degas", "Édouard Manet", "Paul Cézanne"]},
 
     {"id": "kunst-architektur-estimate-001", "type": "estimate", "difficulty": 3, "prompt": "Wie hoch ist der Burj Khalifa in Dubai bis zur Spitze (in Metern)?", "answer": 828, "unit": "m"},
     {"id": "kunst-architektur-estimate-002", "type": "estimate", "difficulty": 4, "prompt": "In welchem Jahr wurde das Ausstellungsgebäude der Wiener Secession eröffnet?", "answer": 1898, "unit": ""},

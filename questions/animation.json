@@ -33,6 +33,11 @@
     {"id": "animation-mc-028", "type": "mc", "difficulty": 5, "prompt": "Wer führte bei „Nightmare Before Christmas“ (1993) Regie?", "answer": "Henry Selick", "wrong": ["Tim Burton", "Wes Anderson", "Nick Park"], "note": "Tim Burton lieferte Idee und Produktion, Regie führte aber Selick."},
     {"id": "animation-mc-029", "type": "mc", "difficulty": 5, "prompt": "Welcher Zeichentrickfilm wurde als erster Animationsfilm für den Oscar als bester Film nominiert?", "answer": "Die Schöne und das Biest", "wrong": ["Der König der Löwen", "Aladdin", "Arielle, die Meerjungfrau"]},
     {"id": "animation-mc-030", "type": "mc", "difficulty": 5, "prompt": "Welches Stop-Motion-Studio aus Oregon steckt hinter „Coraline“ und „Kubo – Der tapfere Samurai“?", "answer": "Laika", "wrong": ["Aardman Animations", "Illumination", "Cartoon Saloon"]},
+    {"id": "animation-mc-031", "type": "mc", "difficulty": 1, "prompt": "Welcher gelbe Schwamm wohnt in einer Ananas ganz tief im Meer?", "answer": "SpongeBob", "wrong": ["Patrick", "Thaddäus", "Mr. Krabs"]},
+    {"id": "animation-mc-032", "type": "mc", "difficulty": 2, "prompt": "In welcher Kleinstadt in Colorado leben Cartman, Stan, Kyle und Kenny?", "answer": "South Park", "wrong": ["Quahog", "Springfield", "Gravity Falls"]},
+    {"id": "animation-mc-033", "type": "mc", "difficulty": 3, "prompt": "Wie heißt der sprechende Hund der Familie Griffin in „Family Guy“?", "answer": "Brian", "wrong": ["Stewie", "Peter", "Quagmire"]},
+    {"id": "animation-mc-034", "type": "mc", "difficulty": 4, "prompt": "Welcher Film von Studio Ghibli gewann 2003 den Oscar als bester Animationsfilm?", "answer": "Chihiros Reise ins Zauberland", "wrong": ["Prinzessin Mononoke", "Das wandelnde Schloss", "Ponyo"]},
+    {"id": "animation-mc-035", "type": "mc", "difficulty": 5, "prompt": "Wie heißt der Zeichentrick-Dinosaurier, mit dem Winsor McCay 1914 auftrat?", "answer": "Gertie", "wrong": ["Dino", "Littlefoot", "Denver"]},
 
     {"id": "animation-estimate-001", "type": "estimate", "difficulty": 3, "prompt": "In welchem Jahr kam Disneys „Schneewittchen und die sieben Zwerge“ in die US-Kinos?", "answer": 1937, "unit": ""},
     {"id": "animation-estimate-002", "type": "estimate", "difficulty": 3, "prompt": "In welchem Jahr lief die erste Folge der „Simpsons“ als eigenständige Serie im US-Fernsehen?", "answer": 1989, "unit": ""},

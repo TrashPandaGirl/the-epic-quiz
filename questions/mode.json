@@ -33,6 +33,11 @@
     {"id": "mode-mc-028", "type": "mc", "difficulty": 5, "prompt": "Welcher Couturier aus dem baskischen Getaria galt als „Meister“ der Haute Couture und schloss sein Pariser Modehaus 1968?", "answer": "Cristóbal Balenciaga", "wrong": ["Hubert de Givenchy", "Pierre Balmain", "Paco Rabanne"]},
     {"id": "mode-mc-029", "type": "mc", "difficulty": 5, "prompt": "Welche französische Couturière wurde in den 1920er- und 1930er-Jahren für den Schrägschnitt berühmt?", "answer": "Madeleine Vionnet", "wrong": ["Madame Grès", "Jeanne Lanvin", "Elsa Schiaparelli"]},
     {"id": "mode-mc-030", "type": "mc", "difficulty": 5, "prompt": "Welcher gesetzlich geschützte Tweed muss auf den Äußeren Hebriden in Schottland von Hand gewebt werden?", "answer": "Harris Tweed", "wrong": ["Donegal Tweed", "Shetland Tweed", "Cheviot Tweed"]},
+    {"id": "mode-mc-031", "type": "mc", "difficulty": 1, "prompt": "Welches Accessoire schützt die Augen bei grellem Licht?", "answer": "Sonnenbrille", "wrong": ["Monokel", "Stirnband", "Schal"]},
+    {"id": "mode-mc-032", "type": "mc", "difficulty": 2, "prompt": "Welche deutsche Marke ist für Sandalen mit Korkfußbett bekannt?", "answer": "Birkenstock", "wrong": ["Deichmann", "Salamander", "Lloyd"]},
+    {"id": "mode-mc-033", "type": "mc", "difficulty": 3, "prompt": "Nach welcher italienischen Insel ist eine wadenlange Damenhose benannt?", "answer": "Capri", "wrong": ["Ischia", "Elba", "Sardinien"]},
+    {"id": "mode-mc-034", "type": "mc", "difficulty": 4, "prompt": "Unter welchem Namen wurde das britische Model Lesley Hornby in den 60ern berühmt?", "answer": "Twiggy", "wrong": ["Veruschka", "Jean Shrimpton", "Penelope Tree"]},
+    {"id": "mode-mc-035", "type": "mc", "difficulty": 5, "prompt": "Wer entwarf 2011 das Brautkleid von Kate Middleton?", "answer": "Sarah Burton", "wrong": ["Stella McCartney", "Jenny Packham", "Phoebe Philo"], "note": "Sie leitete damals das Modehaus Alexander McQueen."},
 
     {"id": "mode-estimate-001", "type": "estimate", "difficulty": 3, "prompt": "In welchem Jahr kam das Parfum „Chanel No. 5“ auf den Markt?", "answer": 1921, "unit": ""},
     {"id": "mode-estimate-002", "type": "estimate", "difficulty": 4, "prompt": "In welchem Jahr gründete Louis Vuitton sein Unternehmen in Paris?", "answer": 1854, "unit": ""},

@@ -33,6 +33,11 @@
     {"id": "pop-rock-mc-028", "type": "mc", "difficulty": 5, "prompt": "Auf dem Cover welches Debütalbums von 1967 prangt eine von Andy Warhol gestaltete Banane?", "answer": "The Velvet Underground & Nico", "wrong": ["White Light/White Heat", "Transformer", "Horses"]},
     {"id": "pop-rock-mc-029", "type": "mc", "difficulty": 5, "prompt": "Welche britische Rockband ist bekannt für Frontmann Ian Anderson, der auf einem Bein stehend Querflöte spielt?", "answer": "Jethro Tull", "wrong": ["King Crimson", "Procol Harum", "Emerson, Lake & Palmer"]},
     {"id": "pop-rock-mc-030", "type": "mc", "difficulty": 5, "prompt": "Wer war der Sänger der Glamrock-Band Roxy Music?", "answer": "Bryan Ferry", "wrong": ["Brian Eno", "Marc Bolan", "Ian Hunter"]},
+    {"id": "pop-rock-mc-031", "type": "mc", "difficulty": 1, "prompt": "Welche Britin sang „Rolling in the Deep“ und „Hello“?", "answer": "Adele", "wrong": ["Amy Winehouse", "Duffy", "Dido"]},
+    {"id": "pop-rock-mc-032", "type": "mc", "difficulty": 2, "prompt": "Welche Band veröffentlichte 1991 „Smells Like Teen Spirit“?", "answer": "Nirvana", "wrong": ["Pearl Jam", "Soundgarden", "Green Day"]},
+    {"id": "pop-rock-mc-033", "type": "mc", "difficulty": 3, "prompt": "Welche Band singt „Yellow“ und „Viva la Vida“?", "answer": "Coldplay", "wrong": ["Keane", "Snow Patrol", "Travis"]},
+    {"id": "pop-rock-mc-034", "type": "mc", "difficulty": 4, "prompt": "Wer sang 1984 „Purple Rain“?", "answer": "Prince", "wrong": ["Lionel Richie", "Stevie Wonder", "Rick James"]},
+    {"id": "pop-rock-mc-035", "type": "mc", "difficulty": 5, "prompt": "Welche Band wurde nach dem Tod ihres Sängers Ian Curtis zu New Order?", "answer": "Joy Division", "wrong": ["The Smiths", "Buzzcocks", "Bauhaus"]},
 
     {"id": "pop-rock-estimate-001", "type": "estimate", "difficulty": 2, "prompt": "In welchem Jahr starb Elvis Presley?", "answer": 1977, "unit": ""},
     {"id": "pop-rock-estimate-002", "type": "estimate", "difficulty": 3, "prompt": "In welchem Jahr spielten die Beatles ihr letztes öffentliches Konzert auf dem Dach ihres Firmensitzes in London?", "answer": 1969, "unit": ""},

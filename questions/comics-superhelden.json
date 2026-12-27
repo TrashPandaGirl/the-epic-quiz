@@ -33,6 +33,11 @@
     {"id": "comics-superhelden-mc-028", "type": "mc", "difficulty": 5, "prompt": "Welcher Zeichner gilt als „Gott des Manga“ und schuf „Astro Boy“?", "answer": "Osamu Tezuka", "wrong": ["Hayao Miyazaki", "Katsuhiro Otomo", "Leiji Matsumoto"]},
     {"id": "comics-superhelden-mc-029", "type": "mc", "difficulty": 5, "prompt": "Welcher Verlag brachte 1951 das erste deutsche „Micky Maus“-Heft heraus?", "answer": "Ehapa", "wrong": ["Carlsen", "Panini", "Bastei"]},
     {"id": "comics-superhelden-mc-030", "type": "mc", "difficulty": 5, "prompt": "Welcher belgische Zeichner erfand die Figur Lucky Luke?", "answer": "Morris", "wrong": ["Peyo", "Franquin", "Jijé"]},
+    {"id": "comics-superhelden-mc-031", "type": "mc", "difficulty": 1, "prompt": "Welche Hautfarbe haben die Schlümpfe?", "answer": "Blau", "wrong": ["Grün", "Gelb", "Violett"]},
+    {"id": "comics-superhelden-mc-032", "type": "mc", "difficulty": 2, "prompt": "Wie heißt der Butler von Batman?", "answer": "Alfred", "wrong": ["Jarvis", "Lucius", "Robin"]},
+    {"id": "comics-superhelden-mc-033", "type": "mc", "difficulty": 3, "prompt": "Aus welchem erfundenen Metall ist der Schild von Captain America?", "answer": "Vibranium", "wrong": ["Adamantium", "Kryptonit", "Mithril"]},
+    {"id": "comics-superhelden-mc-034", "type": "mc", "difficulty": 4, "prompt": "Welcher Superheld ist im Alltag der blinde Anwalt Matt Murdock?", "answer": "Daredevil", "wrong": ["Punisher", "Hawkeye", "Iron Fist"]},
+    {"id": "comics-superhelden-mc-035", "type": "mc", "difficulty": 5, "prompt": "Welcher Brite schrieb die Comics „Watchmen“ und „V wie Vendetta“?", "answer": "Alan Moore", "wrong": ["Neil Gaiman", "Grant Morrison", "Mark Millar"]},
 
     {"id": "comics-superhelden-estimate-001", "type": "estimate", "difficulty": 3, "prompt": "In welchem Jahr erschien das erste Asterix-Abenteuer in der Zeitschrift „Pilote“?", "answer": 1959, "unit": ""},
     {"id": "comics-superhelden-estimate-002", "type": "estimate", "difficulty": 3, "prompt": "In welchem Jahr hatte Superman seinen ersten Comic-Auftritt?", "answer": 1938, "unit": ""},
