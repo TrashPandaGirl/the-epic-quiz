@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
-import type {
-  AwardFx, CommonView, FxEvent, GameSettings, HostAction, HostView, PlayerAction, PlayerInfo, PlayerView, Turn, TvView,
+import {
+  type AwardFx, type CommonView, type FxEvent, type GameSettings, type HostAction, type HostView, MUSIC_LEVELS, type MusicLevel,
+  type PlayerAction, type PlayerInfo, type PlayerView, type Turn, type TvView,
 } from '../shared/types.ts';
 import type { Catalog } from './questions.ts';
 import { buildPlan, type RoundSpec } from './plan.ts';
@@ -17,7 +18,7 @@ import { finale } from './rounds/finale.ts';
 
 export const ROUNDS: Record<RoundSpec['kind'], RoundModule> = { blitz, estimate, board, million, smart10, q1, finale };
 
-/** No red: that belongs to whoever is on turn (--turn in styles.css). */
+/** No red (wrong) and no white: that belongs to whoever is on turn (--turn in styles.css). */
 export const PLAYER_COLORS = ['#ffb347', '#ffe066', '#7bd389', '#4dd4e8', '#6c8cff', '#b388ff', '#ff8ad8', '#c9f26b', '#e6d3b3', '#c99a6e'];
 
 interface Player { id: string; token: string; name: string; emoji: string; color: string; score: number }
@@ -54,6 +55,7 @@ export interface GameState {
   roundScores?: Record<string, number>;
   /** What each player has picked but not confirmed, and on which screen (`at`). */
   picks?: Record<string, { at: string; action: PlayerAction }>;
+  music?: MusicLevel;
 }
 
 export const DEFAULT_SETTINGS: GameSettings = { mode: 'ultimate', length: 'medium', shuffle: false, disabled: [], noHost: false };
@@ -579,6 +581,9 @@ export class Game {
       case 'resetUsed':
         this.catalog.used.clear();
         return;
+      case 'music':
+        if (MUSIC_LEVELS.includes(a.level)) s.music = a.level;
+        return;
       case 'pause':
         if (s.pausedAt === null) s.pausedAt = this.now();
         s.noPhones = false;
@@ -638,6 +643,7 @@ export class Game {
       plan: s.plan.map((r) => ({ kind: r.kind, title: r.title, multiplier: r.multiplier })),
       deadline: s.phase === 'round' ? s.round?.deadline ?? null : null,
       noHost,
+      music: s.music ?? 'low',
       autoNextAt: s.auto?.at ?? null,
       awards: s.awards.slice(-12),
       turn: this.turn(),

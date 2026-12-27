@@ -2,8 +2,9 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { type PlaceGroup, ceremonyStep, placeGroups } from '../../../shared/ceremony.ts';
 import type { PlayerInfo, TvView } from '../../../shared/types.ts';
 import { serverNow, useConn, useTicker } from '../socket.ts';
-import { play, unlockAudio } from '../sound.ts';
+import { audioContext, play, setMusic, unlockAudio } from '../sound.ts';
 import { AutoNext, Avatar, fmt, names as list, useFitRow, useFitText, useRoundAccent, useTimeLeft } from '../ui/bits.tsx';
+import { Music, moodFor } from './music.ts';
 import { Stage, clockRuns, stageLook } from './stages.tsx';
 
 type S = Record<string, any>;
@@ -216,6 +217,21 @@ function FloodClock({ v }: { v: TvView }) {
   return <div className="flood-clock" style={{ '--left': left } as React.CSSProperties} aria-hidden="true" />;
 }
 
+/** Plays along once sound is allowed. Silent while the connection is gone: nobody could turn it off. */
+function useMusic(v: TvView | null, on: boolean, won: boolean) {
+  const music = useRef<Music | null>(null);
+  useEffect(() => {
+    const ctx = on ? audioContext() : null;
+    if (!ctx) return;
+    const m = (music.current = new Music(ctx));
+    setMusic(m);
+    const t = setInterval(() => m.schedule(), 60);
+    return () => { clearInterval(t); m.set('home', null, 'off'); setMusic(null); music.current = null; };
+  }, [on]);
+  // Without dependencies: also after the effect above has just created it.
+  useEffect(() => { music.current?.set(v?.round?.kind ?? 'home', v && moodFor(v, won), v?.music ?? 'off'); });
+}
+
 export function Tv() {
   const [audio, setAudio] = useState(false);
   const conn = useConn<TvView>(() => ({ role: 'tv' }), {}, (e) => play(e.sound));
@@ -226,6 +242,7 @@ export function Tv() {
   const step = ceremonyStep(serverNow() - (v?.endedAt ?? 0), groups.length);
   const won = v?.phase === 'end' && step.shown === groups.length;
   useTicker(v?.phase === 'end' && !won, 100);
+  useMusic(conn.connected ? v : null, audio, won);
   const enableAudio = () => { unlockAudio(); setAudio(true); };
   if (!v) return <div className="overlay">Verbinde …</div>;
   const flood = !!v.round && (v.phase === 'intro' || v.phase === 'round');

@@ -12,7 +12,8 @@
   --magenta: #e2459b;
   --good: #34d97b;
   --bad: #ff4d6d;
-  --turn: #cf1b04; /* whoever everybody is waiting for, in every round, on every device. Nothing else is this red. */
+  --turn: #ffffff; /* in the spotlight: whoever everybody is waiting for, in every round, on every device. No round and no player is white; red means wrong. */
+  --turn-ink: var(--bg);
   /* Round accent: set per round via body[data-round], so the room sees which game is on. */
   --accent: #7b4dff;
   --accent-ink: var(--text);
@@ -24,6 +25,7 @@
 }
 /* --ink: text on the flooded stage. --slab: dark blocks on it. --show*: how the round writes its titles
    (style and weight, width, width in running lines, average letter width in em, lines) and how it cuts its answers (--cut). */
+body { --pick: var(--text); --pick-ink: var(--bg); } /* what you picked and the bar that confirms it */
 body, [data-round] { --ink: var(--accent-ink); --slab: var(--accent-ink); --show: 900; --show-width: 100%; --show-tag: 100%; --show-em: 0.75; --show-lines: 1; --show-max: 13em; --cut: none; }
 [data-round='blitz'] { --accent: #a3e635; --accent-ink: #172205; --accent-text: #a3e635; --show: italic 900; --show-width: 150%; --show-tag: 125%; --show-em: 1.2; --cut: polygon(0.7em 0, 100% 0, calc(100% - 0.7em) 100%, 0 100%); }
 [data-round='board'] { --accent: #2f5ff0; --accent-ink: var(--text); --accent-text: #8fb0ff; --slab: #0a1440; --show-width: 50%; --show-tag: 75%; --show-em: 0.5; --show-max: 17em; }
@@ -35,7 +37,7 @@ body, [data-round] { --ink: var(--accent-ink); --slab: var(--accent-ink); --show
 body:not([data-round]), [data-round=''] { --slab: var(--bg); } /* outside a round */
 /* Phones take the round's color when it is your move, otherwise one of these (see PhoneLook). */
 body[data-look='own'] { --accent: var(--own); --accent-ink: var(--bg); --slab: var(--bg); }
-body[data-look='turn'] { --accent: var(--turn); --accent-ink: var(--text); --slab: #330600; }
+body[data-look='turn'] { --accent: var(--turn); --accent-ink: var(--turn-ink); --slab: var(--bg); --pick: var(--violet); --pick-ink: var(--turn); color-scheme: light; }
 body[data-look='go'] { --accent: var(--good); --accent-ink: #04210f; --slab: #04210f; }
 body[data-look='off'] { --accent: #0a1440; --accent-ink: var(--text); --slab: #24367f; }
 
@@ -78,7 +80,7 @@ button:disabled { cursor: default; opacity: 0.45; }
 .btn.small { min-height: 44px; padding: 0.35em 0.7em; font-size: 0.9em; }
 .btn.block { width: 100%; }
 .btn.quiet { background: transparent; color: var(--muted); }
-.btn.selected { background: var(--text); color: var(--slab); } /* what you picked is white, as on the TV */
+.btn.selected { background: var(--pick); color: var(--pick-ink); }
 .btn.selected:disabled { opacity: 1; }
 .btn.sent::after { content: '✓'; margin-left: auto; padding-left: 0.5em; }
 .shield { width: 1em; height: 1em; fill: currentColor; flex: none; vertical-align: -0.12em; margin-right: 0.3em; }
@@ -88,8 +90,8 @@ button:disabled { cursor: default; opacity: 0.45; }
 .stakes > * { display: grid; gap: 0.1em; padding: 0.5em 0.4em; }
 .stakes > * + * { border-left: 1px solid var(--line); }
 .stakes button { margin: 0.35em; padding: 0.3em; background: color-mix(in srgb, var(--text) 18%, var(--slab)); }
-.stakes button.selected { background: var(--text); }
-.stakes button.selected :is(span, b) { color: var(--slab); }
+.stakes button.selected { background: var(--pick); }
+.stakes button.selected :is(span, b) { color: var(--pick-ink); }
 .stakes span { color: var(--muted); font-size: 0.85em; font-weight: 700; }
 .stakes b { font-size: 1.35em; font-weight: 900; }
 .card { background: var(--bg-2); padding: 1em; }
@@ -205,10 +207,10 @@ body[data-route='tv'] { font-size: min(1.25vw, 2.222vh); overflow: hidden; }
 .flood-picks .tv-option:nth-child(3) { animation-delay: 0.16s; }
 
 .flood .chip { background: var(--slab); color: var(--text); }
-.flood .chip.active { border-color: var(--text); background: var(--turn); animation: none; }
-.flood .chip.active .score { color: var(--text); }
-.flood .chip.done { background: var(--text); color: var(--slab); border-color: var(--text); }
-.flood .chip.done .score { color: var(--slab); }
+.flood .chip.active { border-color: var(--turn); background: var(--turn); color: var(--turn-ink); animation: none; }
+.flood .chip.active .score { color: var(--turn-ink); }
+.flood .chip.done { border-color: var(--good); }
+.flood .chip.done::after { content: '✓'; color: var(--good); font-weight: 900; }
 .flood .chip .fly { z-index: 1; top: -0.75em; padding: 0 0.3em; background: var(--accent); color: var(--ink); animation: badge 2.6s ease-out forwards; } /* stays on its chip: the lines above are taken */
 .flood .ranking { max-width: none; gap: 0.4em; }
 .flood .rank-row { padding: 0.12em 1em; border-radius: 0; background: var(--slab); color: var(--text); }
@@ -400,16 +402,17 @@ body[data-route='tv'] { font-size: min(1.25vw, 2.222vh); overflow: hidden; }
 .phone-show { margin: 0; font: var(--show) min(3.4rem, calc((100vw - 32px) / (var(--len) * var(--show-em))))/1.02 var(--display); font-stretch: var(--show-width); }
 .phone-title { font: var(--show) 1.45rem/1.15 var(--display); font-stretch: var(--show-tag); text-wrap: balance; }
 [data-round='million'] .phone-title { font-stretch: 75%; } /* the longest title line: one row */
-.turnbar { display: flex; align-items: center; gap: 14px; margin-inline: -16px; padding: 10px 16px; background: var(--turn); color: var(--text); animation: pop 0.3s ease-out; }
+.turnbar { display: flex; align-items: center; gap: 14px; margin-inline: -16px; padding: 10px 16px; background: var(--turn); color: var(--turn-ink); box-shadow: 0 6px 0 var(--slab); animation: pop 0.3s ease-out; } /* the edge keeps white apart from pale player colors */
 .turnbar > div { min-width: 0; display: grid; gap: 2px; }
 .turnbar b { font: 900 1.7rem/1.05 var(--display); font-stretch: 75%; overflow-wrap: anywhere; }
 .turnbar span:not(.avatar) { font-size: 1.1rem; font-weight: 700; }
+.turnbar:is(.mine, .over) { box-shadow: none; }
 .turnbar.mine { padding-block: 0; background: none; }
 .turnbar.mine b { font-size: min(2.9rem, 12.5vw); }
 .turnbar.mine span { font-size: 1.25rem; }
-.turnbar.over { background: var(--slab); animation: none; }
+.turnbar.over { background: var(--slab); color: var(--text); animation: none; }
 .turnbar.mine.over { background: none; color: var(--ink); }
-.turnbar.big { flex-direction: column; gap: 12px; margin-block: auto; padding-block: 24px; text-align: center; } /* a band, never the page: a red page means that it is your turn */
+.turnbar.big { flex-direction: column; gap: 12px; margin-block: auto; padding-block: 24px; text-align: center; } /* a band, never the page: a white page means that it is your turn */
 .turnbar.big b { font-size: min(4rem, calc((100vw - 32px) / (var(--len) * 0.62))); }
 .turnbar.big span:not(.avatar) { font-size: 1.5rem; }
 .phone-label { font-weight: 800; }
@@ -454,7 +457,7 @@ body[data-route='tv'] { font-size: min(1.25vw, 2.222vh); overflow: hidden; }
 .mini-board { display: grid; gap: 4px; }
 .mini-board button { min-height: 50px; background: var(--slab); color: var(--gold); font: 900 1.15rem/1 var(--display); font-stretch: 75%; }
 .mini-board button:disabled { opacity: 1; background: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 30%, transparent); }
-.mini-board button.selected { background: var(--text); color: var(--slab); }
+.mini-board button.selected { background: var(--pick); color: var(--pick-ink); }
 .mini-board .h { font: 900 0.8rem/1.05 var(--display); font-stretch: 50%; text-align: center; align-self: end; overflow-wrap: anywhere; hyphens: auto; }
 .order-list { display: grid; gap: 8px; }
 .order-item { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; background: var(--slab); color: var(--text); font-weight: 700; text-align: left; }
@@ -477,7 +480,7 @@ body[data-route='tv'] { font-size: min(1.25vw, 2.222vh); overflow: hidden; }
 .lock { display: grid; place-content: center; gap: 2px; width: 100%; min-height: 68px; padding: 8px 14px; border: 2px dashed color-mix(in srgb, var(--ink) 50%, transparent); text-align: center; color: var(--ink); font-weight: 700; }
 .lock b { font: 900 1.4rem/1.15 var(--display); font-stretch: 75%; overflow-wrap: anywhere; }
 .lock small { font-size: 0.85rem; font-weight: 700; }
-.lock.ready { margin-bottom: 5px; border: 0; background: var(--text); color: var(--bg); box-shadow: 0 5px 0 var(--slab); animation: pop 0.2s ease-out, pulse 1.4s 0.2s infinite; }
+.lock.ready { margin-bottom: 5px; border: 0; background: var(--pick); color: var(--pick-ink); box-shadow: 0 5px 0 var(--slab); animation: pop 0.2s ease-out, pulse 1.4s 0.2s infinite; }
 .lock.ready:active { transform: translateY(4px); animation: none; }
 .lock.soon small { font-size: 1.05rem; font-weight: 900; font-variant-numeric: tabular-nums; }
 .lock.done { border: 0; background: var(--slab); color: var(--good); }
@@ -496,6 +499,8 @@ body[data-route='tv'] { font-size: min(1.25vw, 2.222vh); overflow: hidden; }
 .host .buttons { display: grid; gap: 8px; }
 .seg { display: flex; flex-wrap: wrap; gap: 6px; }
 .seg .btn { flex: 1 1 auto; min-height: 44px; }
+.host .music { display: flex; align-items: center; gap: 16px; }
+.host .music .seg { flex: 1; }
 .plan-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .plan-list li { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .plan-list .n { flex: 1; min-width: 0; font-weight: 700; }

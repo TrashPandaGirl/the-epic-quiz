@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { GameMode, GameLength, GameSettings, HostAction, HostView, RoundKind } from '../../../shared/types.ts';
+import type { GameMode, GameLength, GameSettings, HostAction, HostView, MusicLevel, RoundKind } from '../../../shared/types.ts';
 import { buildPlan } from '../../../server/plan.ts';
 import { parseNumber } from '../../../shared/number.ts';
 import { storage, useConn } from '../socket.ts';
@@ -11,6 +11,7 @@ const MODES: { id: GameMode; label: string }[] = [
 ];
 const LENGTHS: { id: GameLength; label: string }[] = [{ id: 'short', label: 'Kurz' }, { id: 'medium', label: 'Mittel' }, { id: 'long', label: 'Lang' }];
 const ROUND_LABELS: Record<RoundKind, string> = { blitz: 'Tempo', board: 'Das Board', estimate: 'Näher dran', million: 'Die Million', smart10: 'Zehn auf einen Streich', q1: 'Ein Hinweis ist falsch', finale: 'Finale' };
+const MUSIC: { id: MusicLevel; label: string }[] = [{ id: 'off', label: 'Aus' }, { id: 'low', label: 'Leise' }, { id: 'high', label: 'Laut' }];
 const PIN = 'eq-pin';
 const times = (m: number) => `×${String(m).replace('.', ',')}`;
 
@@ -175,6 +176,10 @@ export function Host() {
         <button className="btn" disabled={v.paused} onClick={() => send({ type: 'undo' })}>↩ Rückgängig: {v.undo}</button>
       )}
 
+      <section className="card music" role="group" aria-label="Musik am Fernseher">
+        <h2>Musik</h2>
+        <div className="seg">{MUSIC.map((m) => <button key={m.id} className={`btn ${v.music === m.id ? 'selected' : ''}`} aria-pressed={v.music === m.id} onClick={() => send({ type: 'music', level: m.id })}>{m.label}</button>)}</div>
+      </section>
       <Players v={v} send={send} />
       <p className="muted" style={{ fontSize: '0.85rem' }}>Spieler beitreten über: {v.joinUrl}</p>
     </main>

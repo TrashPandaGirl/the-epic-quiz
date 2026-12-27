@@ -36,6 +36,10 @@ export interface GameSettings {
   ownFirst?: boolean; // own questions before the built-in ones; on unless switched off
 }
 
+/** Background music on the TV. Belongs to the evening, not to one game, so it can be changed at any time. */
+export const MUSIC_LEVELS = ['off', 'low', 'high'] as const;
+export type MusicLevel = (typeof MUSIC_LEVELS)[number];
+
 // ---------- Players ----------
 export interface PlayerInfo {
   id: string;
@@ -89,6 +93,7 @@ export type HostAction =
   | { type: 'kick'; pid: string }
   | { type: 'rename'; pid: string; name: string }
   | { type: 'resetUsed' }
+  | { type: 'music'; level: MusicLevel }
   | { type: 'undo' }
   /** Do not wait any longer for devices that lack the next screen. */
   | { type: 'goAhead' };
@@ -124,7 +129,7 @@ export interface HostRoundView { title: string; lines: string[]; answer?: string
 /** Round-specific TV payload; each round kind has its own shape (see client/src/tv). */
 export interface TvRoundView { kind: RoundKind; [k: string]: unknown }
 
-/** The one player everybody is waiting for. Red on every device: all of this player's phone, a bar on the others, a tile on the TV. */
+/** The one player everybody is waiting for. White on every device: all of this player's phone, a bar on the others, a tile on the TV. */
 export interface Turn { pid: string; name: string; emoji: string; color: string; you: string; others: string; over: boolean }
 
 export interface CommonView {
@@ -152,6 +157,7 @@ export interface CommonView {
   plan: { kind: RoundKind; title: string; multiplier: number }[];
   deadline: number | null;
   noHost: boolean;
+  music: MusicLevel;
   /** Without a host: when the game moves on by itself, or null. */
   autoNextAt: number | null;
   awards: AwardFx[];

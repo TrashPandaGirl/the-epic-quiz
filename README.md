@@ -88,7 +88,9 @@ Im Ultimate-Modus zählt die erste Hälfte ×1, die zweite ×1,5, die letzte Run
 
 **Siegerehrung:** Nach dem Finale verschwinden die Punktestände, dann deckt der Fernseher die Plätze von hinten auf. Die Handys zeigen den eigenen Platz erst, wenn er am Fernseher dran war. Das Tempo steht in `shared/ceremony.ts`.
 
-**Wer ist dran?** Rot heißt in jeder Runde: Auf diese Person warten alle. Ihr ganzes Handy wird rot, auf den anderen Handys steht ihr Name in einem roten Balken, am Fernseher ist ihr Schild rot. Kein Spieler hat Rot als eigene Farbe.
+**Wer ist dran?** Weiß heißt in jeder Runde: Auf diese Person warten alle. Ihr ganzes Handy wird weiß, auf den anderen Handys steht ihr Name in einem weißen Balken, am Fernseher ist ihr Schild weiß. Keine Runde und kein Spieler hat Weiß als eigene Farbe, und Rot bleibt für „falsch“ und Minuspunkte. Zusätzlich spielt das Handy, das dran ist, einen kurzen Ton und vibriert, am heißen Stuhl nur beim Hinsetzen. iPhones können im Browser nicht vibrieren und bleiben im Stumm-Modus eventuell still.
+
+**Musik:** Der Fernseher spielt Hintergrundmusik, sobald dort einmal für den Ton geklickt wurde. Jede Runde hat ihr eigenes Stück, bei laufender Uhr spielt es sparsamer. Beim Vorlesen am Board und bis zum Buzzern ist es still. Im Panel lässt sich die Musik jederzeit auf Aus, Leise oder Laut stellen. Die Stücke stehen als Noten in `client/src/tv/music.ts`, es gibt keine Audiodateien.
 
 **Abwechslung:** Fragen und Board-Kategorien kommen zuerst aus den Themen, die in diesem Spiel am seltensten dran waren. Eigene Fragen haben weiterhin Vorrang.
 

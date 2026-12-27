@@ -775,6 +775,15 @@ describe('malformed input', () => {
     c.game.playerAction(c.ids[0], { type: 'order', order: [0, 1, 2, 3] });
     expect(Object.keys(c.r().ffAnswers)).toEqual([c.ids[0]]);
   });
+  it('music: only known levels count, and the choice outlasts a game', () => {
+    const c = setup(2);
+    expect(c.game.tvView('', '').music).toBe('low');
+    for (const level of [undefined, null, 'loud', 3, {}, []]) c.game.hostAction({ type: 'music', level } as any);
+    expect(c.game.tvView('', '').music).toBe('low');
+    c.game.hostAction({ type: 'music', level: 'off' });
+    c.game.hostAction({ type: 'toLobby' });
+    expect(c.game.hostView('').music).toBe('off');
+  });
   it('host rename ignores non-string names', () => {
     const c = setup(2);
     for (const name of [undefined, null, false, 7, {}, []]) {

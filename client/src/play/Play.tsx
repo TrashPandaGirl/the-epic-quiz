@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { PlayerView, Turn } from '../../../shared/types.ts';
 import { ceremonyStep, placeGroups } from '../../../shared/ceremony.ts';
 import { newId } from '../link.ts';
+import { play, unlockAudio } from '../sound.ts';
 import { serverNow, storage, useConn, useTicker } from '../socket.ts';
 import { Avatar, type PhoneLook, fmt, usePhoneLook, useRoundAccent } from '../ui/bits.tsx';
 import { Control, buzzerState, controlKey } from './controls.tsx';
@@ -46,7 +47,7 @@ function Waiting({ emoji, over, title, children }: { emoji: string; over?: strin
   return <div className="phone-wait"><div><span className="sign">{emoji}</span>{over && <p>{over}</p>}<h1 className={title.length > 36 ? 'long' : ''}>{title.replaceAll(' · ', '\u00a0· ')}</h1>{children && <p>{children}</p>}</div></div>;
 }
 
-/** Who everybody is waiting for, in the turn's red. On your own phone the whole page is red already. */
+/** Who everybody is waiting for, on the turn's white. On your own phone the whole page is white already. */
 function TurnBar({ t, mine, big }: { t: Turn; mine: boolean; big?: boolean }) {
   return (
     <div className={`turnbar ${mine ? 'mine' : ''} ${t.over ? 'over' : ''} ${big ? 'big' : ''}`} role="status">
@@ -96,7 +97,23 @@ export function Play() {
   usePhoneLook(needJoin ? '' : phoneLook(v), v?.me?.color, v?.round?.kind);
 
   const onTurn = myTurn(v);
-  useEffect(() => { if (onTurn) navigator.vibrate?.([80, 60, 80]); }, [onTurn]);
+  // Browsers allow sound only after a touch, and iPhones take it away again when the page was in the background.
+  useEffect(() => {
+    const events = ['touchend', 'click'] as const;
+    for (const e of events) window.addEventListener(e, unlockAudio);
+    return () => { for (const e of events) window.removeEventListener(e, unlockAudio); };
+  }, []);
+  // Calls whoever looked away. The hot seat only once: up to 15 questions follow each other there.
+  const seated = useRef(false);
+  const hotSeat = c?.ui === 'hotseat';
+  const inRound = v?.phase === 'round';
+  useEffect(() => { if (!inRound) seated.current = false; }, [inRound]);
+  useEffect(() => {
+    if (!onTurn || (hotSeat && seated.current)) return;
+    if (hotSeat) seated.current = true;
+    navigator.vibrate?.([120, 70, 120]);
+    play('turn');
+  }, [onTurn]);
 
   const join = (name: string, emoji: string, room: string) => {
     request.current = { name, emoji, room, key: newId() };
