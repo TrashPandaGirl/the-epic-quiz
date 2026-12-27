@@ -39,7 +39,8 @@ Anführungszeichen um Texte müssen gerade sein (`"`). Zwischen zwei Einträgen 
 | `smart10` | Zehn auf einen Streich | `prompt`, `answerKind`, 10 × `items` mit `label` und `answer` | Zehn auf einen Streich |
 | `q1` | Ein Hinweis ist falsch | `answer`, 4 × `hints`, `falseHint`, 3 × `wrong` | Ein Hinweis ist falsch |
 
-- **`falseHint`** zählt ab 0: `0` = erster Hinweis ist falsch, `3` = vierter.
+- **`falseHint`** zählt ab 0: `0` = erster Hinweis ist falsch, `3` = vierter. Im Spiel stimmt der erste Hinweis immer: Bei `0` rückt der falsche an eine zufällige spätere Stelle. Am besten also gleich `1` bis `3` nehmen und die Hinweise von schwer nach leicht ordnen.
+- **`items`** bei `smart10`: Immer 10 angeben. Das Spiel nimmt davon so viele, dass alle gleich oft drankommen, bei 4 Spielern zum Beispiel 8 zufällige.
 - **`answerKind`** bei `smart10`: `"bool"` (Antworten `true`/`false`), `"number"` (Zahlen) oder `"choice"`. Bei `"choice"` zusätzlich `"choices": ["A", "B"]`, und jede `answer` ist eine davon.
 
 ## Schwierigkeit

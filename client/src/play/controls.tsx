@@ -323,13 +323,13 @@ function Smart10({ c, act, deadline }: C<'smart10'>) {
   return (
     <>
       <Head title={c.title} prompt={c.prompt} />
-      <div className="row" style={{ alignItems: 'center' }}><b>{c.status}</b><b style={{ flex: 'none' }}>{c.chips} Chips</b></div>
+      <div className="row" style={{ alignItems: 'center' }}><b>{c.status}</b><b style={{ flex: 'none' }}>{c.chips} {c.chips === 1 ? 'Chip' : 'Chips'}</b></div>
       <div className="s10-pick">
         {c.items.map((it, i) => (
           <button key={i} className={`btn ${item === i ? 'selected' : ''} ${it.open ? 'open' : ''}`} aria-pressed={item === i} disabled={!c.myTurn || it.open} onClick={() => choose(i)}>{it.label}</button>
         ))}
       </div>
-      {c.canPass && <button className={`btn block ${pass ? 'selected' : ''}`} aria-pressed={pass} onClick={() => { reset(); setPass(true); }}>Passen – {c.chips} Chips sichern</button>}
+      {c.canPass && <button className={`btn block ${pass ? 'selected' : ''}`} aria-pressed={pass} onClick={() => { reset(); setPass(true); }}>Passen – {c.chips} {c.chips === 1 ? 'Chip' : 'Chips'} sichern</button>}
       {c.myTurn && (
         <div className="lockstack">
           {item !== null && (
@@ -342,7 +342,7 @@ function Smart10({ c, act, deadline }: C<'smart10'>) {
           )}
           {/* No auto-lock: running out of time passes and keeps the chips. */}
           <LockBar deadline={deadline} hint={item === null ? 'Feld antippen. Zeit um = Passen' : 'Jetzt antworten. Zeit um = Passen'}
-            label={pass ? `Passen, ${c.chips} Chips sichern` : ready ? `${said} einloggen` : null} sub={pass ? 'Hier tippen zum Bestätigen' : undefined} onLock={send} />
+            label={pass ? `Passen, ${c.chips} ${c.chips === 1 ? 'Chip' : 'Chips'} sichern` : ready ? `${said} einloggen` : null} sub={pass ? 'Hier tippen zum Bestätigen' : undefined} onLock={send} />
         </div>
       )}
     </>
@@ -368,9 +368,9 @@ function Q1({ c, act, deadline }: C<'q1'>) {
   return (
     <>
       <Head title={c.title} />
-      <div className="phone-label">{sent ? `Welcher Hinweis ist falsch? +${fmt(c.bonus)} Bonus` : `Hinweise – einer ist falsch (Bonus +${fmt(c.bonus)}, geht auch später)`}</div>
+      <div className="phone-label">{sent ? `Welcher Hinweis ist falsch? +${fmt(c.bonus)} Bonus` : `Hinweis 2, 3 oder 4 ist falsch (Bonus +${fmt(c.bonus)})`}</div>
       <div className="options">
-        {c.hints.map((h, i) => <button key={i} className={`btn small ${falseHint === i ? 'selected' : ''}`} aria-pressed={falseHint === i} onClick={() => mark(i)}><b>{i + 1}</b>{h}{falseHint === i && <em>falsch</em>}</button>)}
+        {c.hints.map((h, i) => i === 0 ? <div key={i} className="sure-hint"><b>1</b>{h}<em role="img" aria-label="stimmt">✓</em></div> : <button key={i} className={`btn small ${falseHint === i ? 'selected' : ''}`} aria-pressed={falseHint === i} onClick={() => mark(i)}><b>{i + 1}</b>{h}{falseHint === i && <em>falsch</em>}</button>)}
       </div>
       {!sent && (
         <>
@@ -384,7 +384,7 @@ function Q1({ c, act, deadline }: C<'q1'>) {
       <LockBar deadline={deadline} hint={`Antwort antippen · jetzt ${fmt(c.value)} Punkte`}
         done={sent && `Eingeloggt: ${c.options[sent.answer]}`}
         label={answer !== null ? `${LETTERS[answer]} einloggen für ${fmt(c.value)}` : null}
-        sub={!sent ? undefined : falseHint === null ? 'Tipp oben noch den falschen Hinweis an' : `Falsch ist Hinweis ${falseHint + 1}, du kannst noch wechseln`} onLock={send} />
+        sub={!sent ? undefined : falseHint === null ? (c.hints.length > 1 ? 'Tipp oben noch den falschen Hinweis an' : 'Gleich kommt der nächste Hinweis') : `Falsch ist Hinweis ${falseHint + 1}, du kannst noch wechseln`} onLock={send} />
     </>
   );
 }

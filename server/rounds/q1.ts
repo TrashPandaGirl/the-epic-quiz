@@ -22,11 +22,19 @@ export function q1Points(lock: { answer: number; falseHint: number | null; shown
   return C.byHintsShown[lock.shown - 1] + (lock.falseHint === falseHint ? C.falseHintBonus : 0);
 }
 
+/** The first hint is always true, otherwise nobody could know anything at that point. A false one moves to a random later place. */
+export function trueHintFirst(hints: string[], falseHint: number, random: () => number): { hints: string[]; falseHint: number } {
+  if (falseHint !== 0) return { hints, falseHint };
+  const to = 1 + Math.floor(random() * (hints.length - 1));
+  const rest = hints.slice(1);
+  return { hints: [...rest.slice(0, to), hints[0], ...rest.slice(to)], falseHint: to };
+}
+
 function nextQuestion(s: Q1State, ctx: RoundCtx) {
   const q = ctx.catalog.take('q1');
   if (!q) { s.done = true; s.deadline = null; return; }
   const options = shuffle([q.answer, ...q.wrong], ctx.random);
-  s.q = { id: q.id, hints: q.hints, falseHint: q.falseHint, options, correct: options.indexOf(q.answer), category: q.category };
+  s.q = { id: q.id, ...trueHintFirst(q.hints, q.falseHint, ctx.random), options, correct: options.indexOf(q.answer), category: q.category };
   s.shown = 1;
   const at = ctx.show('question');
   s.shownAt = [at];

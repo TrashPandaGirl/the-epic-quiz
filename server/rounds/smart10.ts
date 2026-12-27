@@ -34,16 +34,26 @@ export function answerLabel(a: Answer): string {
   return typeof a === 'boolean' ? (a ? 'Ja' : 'Nein') : typeof a === 'number' ? fmt(a) : a;
 }
 
+/** Turns per player and question. The fields are cut to a multiple of the players, so everybody gets the same number. */
+function turnsEach(fields: number, players: number): number {
+  return Math.max(1, Math.floor(fields / Math.max(1, players)));
+}
+
+const turnsTaken = (s: Smart10State, pid: string) => Object.values(s.itemBy).filter((b) => b.pid === pid).length;
+
 function nextQuestion(s: Smart10State, ctx: RoundCtx) {
   const q = ctx.catalog.take('smart10');
   if (!q) { s.done = true; s.deadline = null; return; }
-  s.q = { id: q.id, prompt: q.prompt, answerKind: q.answerKind, choices: q.choices ?? [], items: shuffle(q.items, ctx.random), category: q.category };
-  s.open = q.items.map(() => false);
-  s.itemBy = {};
   const ids = playerIds(ctx);
+  const fields = Math.min(q.items.length, turnsEach(q.items.length, ids.length) * Math.max(1, ids.length));
+  s.q = { id: q.id, prompt: q.prompt, answerKind: q.answerKind, choices: q.choices ?? [], items: shuffle(q.items, ctx.random).slice(0, fields), category: q.category };
+  s.open = s.q.items.map(() => false);
+  s.itemBy = {};
   // Rotate the starting player each question; base order starts with last place (catch-up).
   const base = s.baseOrder.filter((id) => ids.includes(id)).concat(ids.filter((id) => !s.baseOrder.includes(id)));
-  const shift = base.length ? s.index % base.length : 0;
+  // With more players than fields, those who had no turn come first next time.
+  const step = base.length > fields ? fields : 1;
+  const shift = base.length ? (s.index * step) % base.length : 0;
   s.order = [...base.slice(shift), ...base.slice(0, shift)];
   s.status = Object.fromEntries(s.order.map((id) => [id, 'in' as Status]));
   s.chips = Object.fromEntries(s.order.map((id) => [id, 0]));
@@ -106,8 +116,11 @@ export const smart10: RoundModule<Smart10State, Smart10Opts> = {
     s.open[a.item] = true;
     s.itemBy[a.item] = { pid, correct };
     s.last = { pid, item: a.item, given: a.answer, correct };
-    if (correct) s.chips[pid]++;
-    else { s.chips[pid] = 0; s.status[pid] = 'out'; }
+    if (correct) {
+      s.chips[pid]++;
+      // All turns used: the chips are safe. Turns of players who are out go to nobody.
+      if (turnsTaken(s, pid) >= turnsEach(s.open.length, s.order.length)) s.status[pid] = 'passed';
+    } else { s.chips[pid] = 0; s.status[pid] = 'out'; }
     ctx.fx(correct ? 'correct' : 'wrong');
     s.stage = 'turn-reveal';
     s.deadline = ctx.show() + TURN_REVEAL_MS;
@@ -146,7 +159,10 @@ export const smart10: RoundModule<Smart10State, Smart10Opts> = {
       return { ui: 'wait', title, text: s.banked[pid] ? `Gesichert: +${fmt(s.banked[pid])}` : s.status[pid] === 'out' ? 'Diesmal leider raus.' : 'Keine Chips gesichert.' };
     }
     const st = s.status[pid];
-    const status = st === 'out' ? 'Raus für diese Frage' : st === 'passed' ? `Gepasst – ${s.chips[pid]} Chips sicher` : s.turn === pid ? 'Du bist dran!' : `${ctx.name(s.turn ?? '')} ist dran`;
+    const each = turnsEach(s.open.length, s.order.length);
+    const chips = s.chips[pid] ?? 0;
+    const status = st === 'out' ? 'Raus für diese Frage' : st === 'passed' ? `Fertig – ${chips} ${chips === 1 ? 'Chip' : 'Chips'} sicher`
+      : s.turn === pid ? (s.stage === 'turn' ? `Du bist dran!${each > 1 ? ` Zug ${turnsTaken(s, pid) + 1} von ${each}` : ''}` : 'Richtig!') : `${ctx.name(s.turn ?? '')} ist dran`;
     return {
       ui: 'smart10', title, prompt: s.q.prompt, answerKind: s.q.answerKind, choices: s.q.choices,
       items: s.q.items.map((it, i) => ({ label: it.label, open: s.open[i] })),

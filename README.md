@@ -80,8 +80,8 @@ Ultimate (kurz/mittel/lang) mischt alle Runden; dazu gibt es jede Runde als Einz
 | Das Board | 6 × 5 Felder, Buzzer, laut antworten (ohne Quizmaster: vier Antworten am Handy), ein Doppelpack |
 | Näher dran | Schätzfrage, die drei Nächsten punkten |
 | Die Million | Auswahlfrage → heißer Stuhl, 15 Stufen, 3 Joker, alle anderen raten mit |
-| Zehn auf einen Streich | 10 Antworten reihum, Chips sichern oder alles riskieren |
-| Ein Hinweis ist falsch | Hinweise nacheinander, früh einloggen = mehr Punkte, danach den falschen Hinweis markieren = Bonus |
+| Zehn auf einen Streich | Bis zu 10 Antworten reihum, Chips sichern oder alles riskieren. Alle haben gleich viele Züge: bei 3 Spielern 9 Felder, bei 4 sind es 8, bei 5 sind es 10. Ab 6 Spielern hat jeder einen Zug pro Frage. |
+| Ein Hinweis ist falsch | Hinweise nacheinander, der erste stimmt immer. Früh einloggen = mehr Punkte, danach den falschen Hinweis markieren = Bonus |
 | Alles oder nichts | Finale mit geheimem Einsatz (mindestens ein Drittel der eigenen Punkte, damit auch ein großer Vorsprung noch kippen kann) und freier Antwort (ohne Quizmaster: vier Antworten) |
 
 Im Ultimate-Modus zählt die erste Hälfte ×1, die zweite ×1,5, die letzte Runde vor dem Finale ×2. Wer hinten liegt, wählt Kategorien bzw. beginnt. Gleichstand am Ende → Schätzfrage als Stechen.

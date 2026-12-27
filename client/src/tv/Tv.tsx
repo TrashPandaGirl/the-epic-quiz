@@ -211,7 +211,7 @@ function FloodClock({ v }: { v: TvView }) {
   const s = v.stage as S | null;
   let left = 100;
   if (v.phase === 'intro') left = 70;
-  else if (s && clockRuns(s) && time) left = s.kind === 'smart10' ? Math.ceil(time.pct / 10) * 10 : time.pct; // ten fields, ten strides
+  else if (s && clockRuns(s) && time) left = s.kind === 'smart10' ? Math.ceil(time.pct / 10) * 10 : time.pct; // in ten strides
   else if (s?.kind === 'million' && s.stage === 'locked') left = 25; // hold your breath
   return <div className="flood-clock" style={{ '--left': left } as React.CSSProperties} aria-hidden="true" />;
 }

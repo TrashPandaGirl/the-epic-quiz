@@ -83,11 +83,11 @@ export const ROUND_INFO: Record<RoundKind, { title: string; subtitle: string; ru
   },
   smart10: {
     title: 'Zehn auf einen Streich', subtitle: `${SCORING.smart10.chip} Punkte pro richtiger Antwort`,
-    rules: ['Reihum tippst du ein Feld an und beantwortest es.', 'Richtig = 1 Chip (100 Punkte). Weitermachen oder passen.', 'Falsch = alle Chips dieser Frage weg.'],
+    rules: ['Reihum tippst du ein Feld an und beantwortest es. Alle haben gleich viele Züge.', 'Richtig = 1 Chip (100 Punkte). Weitermachen oder passen.', 'Falsch = alle Chips dieser Frage weg.'],
   },
   q1: {
     title: 'Ein Hinweis ist falsch', subtitle: `Bis zu ${SCORING.q1.byHintsShown[0] + SCORING.q1.falseHintBonus} Punkte pro Rätsel`,
-    rules: ['Die Hinweise erscheinen nacheinander.', 'Je früher du einloggst, desto mehr Punkte (500 → 200).', 'Nach dem Einloggen kommen die restlichen Hinweise: Markiere den falschen für +100 Bonus.', 'Falsche Antwort: −100.'],
+    rules: ['Vier Hinweise, einer nach dem anderen. Der erste stimmt immer, einer der anderen ist falsch.', 'Je früher du einloggst, desto mehr Punkte (500 → 200). Falsche Antwort: −100.', 'Danach am Handy den falschen Hinweis antippen: +100, wenn auch deine Antwort stimmt.'],
   },
   finale: {
     title: 'Alles oder nichts', subtitle: 'Das Finale',

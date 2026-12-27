@@ -3,7 +3,7 @@ import { Game } from './game.ts';
 import { fakeCatalog, seeded } from './testing/fakeCatalog.ts';
 import { applyPhaseMultipliers, buildPlan } from './plan.ts';
 import { SCORING, blitzPoints, estimatePoints, millionBank, millionSafeAmount } from './scoring.ts';
-import { q1Points } from './rounds/q1.ts';
+import { q1Points, trueHintFirst } from './rounds/q1.ts';
 import { CEREMONY, ceremonyStep, placeGroups } from '../shared/ceremony.ts';
 import type { GameMode, GameSettings } from '../shared/types.ts';
 
@@ -297,7 +297,10 @@ describe('smart10', () => {
     const [first, second] = r().order;
     const items = r().q.items;
     const right = (i: number) => items[i].answer;
+    const status = () => (game.playerView(first).control as any).status;
+    expect(status()).toBe('Du bist dran! Zug 1 von 5');
     game.playerAction(first, { type: 'smart10', item: 0, answer: right(0) });
+    expect(status()).toBe('Richtig!');
     c.advance(4000);
     expect(r().turn).toBe(second);
     game.playerAction(second, { type: 'smart10', item: 1, answer: !right(1) });
@@ -311,10 +314,60 @@ describe('smart10', () => {
     expect(score(first)).toBe(200);
     expect(score(second)).toBe(0);
   });
+  it.each([[1, 10, 10], [2, 10, 5], [3, 9, 3], [4, 8, 2], [5, 10, 2], [6, 6, 1], [7, 7, 1], [8, 8, 1], [9, 9, 1], [10, 10, 1]])('%i players: %i fields, %i turns each', (n, fields, each) => {
+    const { game, ids, r, advance, score } = setup(n, 'smart10');
+    expect(r().q.items).toHaveLength(fields);
+    const turns: Record<string, number> = {};
+    while (r().stage !== 'question-end') {
+      const { turn, open, q } = r();
+      turns[turn] = (turns[turn] ?? 0) + 1;
+      const item = open.indexOf(false);
+      game.playerAction(turn, { type: 'smart10', item, answer: q.items[item].answer });
+      advance(4000);
+    }
+    expect(turns).toEqual(Object.fromEntries(ids.map((id) => [id, each])));
+    expect(ids.map(score)).toEqual(ids.map(() => each * 100));
+  });
+  it('turns of a player who is out go to nobody', () => {
+    const { game, r, advance } = setup(4, 'smart10');
+    const [first, second, third, fourth] = r().order;
+    const turns: string[] = [];
+    while (r().stage !== 'question-end') {
+      const { turn, open, q } = r();
+      turns.push(turn);
+      const item = open.indexOf(false);
+      game.playerAction(turn, { type: 'smart10', item, answer: turn === first ? !q.items[item].answer : q.items[item].answer });
+      advance(4000);
+    }
+    expect(turns).toEqual([first, second, third, fourth, second, third, fourth]);
+  });
+  it('more players than fields: those who had no turn start the next question', () => {
+    const { game, r, advance } = setup(12, 'smart10');
+    const waiting = r().order.slice(10);
+    while (r().stage !== 'question-end') {
+      const { turn, open, q } = r();
+      const item = open.indexOf(false);
+      game.playerAction(turn, { type: 'smart10', item, answer: q.items[item].answer });
+      advance(4000);
+    }
+    game.hostAction({ type: 'next' });
+    expect(r().order.slice(0, 2)).toEqual(waiting);
+  });
 });
 
 describe('q1', () => {
   const Q = SCORING.q1;
+  it('the first hint is always true; a false one moves to any later place, the others keep their order', () => {
+    const places = new Set<number>();
+    for (const roll of [0, 0.4, 0.99]) {
+      const q = trueHintFirst(['lie', 'a', 'b', 'c'], 0, () => roll);
+      expect(q.hints[q.falseHint]).toBe('lie');
+      expect(q.hints.filter((h) => h !== 'lie')).toEqual(['a', 'b', 'c']);
+      places.add(q.falseHint);
+    }
+    expect([...places]).toEqual([1, 2, 3]);
+    expect(trueHintFirst(['a', 'b', 'lie', 'c'], 2, () => 0)).toEqual({ hints: ['a', 'b', 'lie', 'c'], falseHint: 2 });
+  });
   it('earlier lock-in earns more; when all are in, the remaining hints follow quickly', () => {
     const { game, ids, r, advance, score } = setup(2, 'q1');
     const correct = r().q.correct;

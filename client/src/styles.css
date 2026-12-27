@@ -284,7 +284,7 @@ body[data-route='tv'] { font-size: min(1.25vw, 2.222vh); overflow: hidden; }
 .ff-list li { display: flex; gap: 0.8em; padding: 0.5em 1em; background: var(--text); color: var(--slab); font-size: 1.7em; font-weight: 800; }
 
 /* Zehn auf einen Streich: ten fields, right ones turn white */
-.s10 { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(5, auto); grid-auto-flow: column; gap: 0.4em; }
+.s10 { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; gap: 0.4em; }
 [data-round='smart10'] .tv-question { font-size: 2.5em; }
 .s10-item { display: flex; align-items: center; gap: 0.7em; min-height: 2.5em; padding: 0.3em 0.9em; background: var(--slab); color: var(--text); font-size: 1.7em; font-weight: 700; }
 .s10-item b { font: var(--show) 1.1em/1 var(--display); font-stretch: 75%; color: var(--accent-text); min-width: 1.3em; }
@@ -306,6 +306,7 @@ body[data-route='tv'] { font-size: min(1.25vw, 2.222vh); overflow: hidden; }
 .hint.false { background: var(--text); color: var(--slab); transform: rotate(-1.5deg); transform-origin: 0 50%; animation: tip 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
 .hint.false b { color: var(--slab); }
 .hint em { margin-left: auto; font: var(--show) 1.1em/1 var(--display); color: #c4123a; }
+.hint em.sure { color: var(--accent-text); }
 
 /* Näher dran: the middle line is the answer */
 [data-round='estimate'] .flood-shout { --shout-max: 7em; }
@@ -425,6 +426,8 @@ body[data-route='tv'] { font-size: min(1.25vw, 2.222vh); overflow: hidden; }
 .options.pair { grid-template-columns: repeat(2, minmax(0, 1fr)); } /* four hints plus four answers fit above the lock bar */
 .options.pair .btn { padding-inline: 0.8em; font-size: 1rem; overflow-wrap: anywhere; hyphens: auto; }
 .options .btn em { margin-left: auto; font: 900 1.1em/1 var(--display); color: #c4123a; }
+.sure-hint { display: flex; align-items: center; gap: 0.7em; padding: 0.35em 0.9em; min-height: 48px; font-weight: 700; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ink) 35%, transparent); } /* nothing to tap: it is always true */
+.sure-hint em { margin-left: auto; font: 900 1.1em/1 var(--display); }
 /* The whole phone shows the buzzer's state; the disc is only solid when it counts. */
 .buzzer { flex: none; border-radius: 50%; aspect-ratio: 1; margin: auto; width: min(80vw, 420px, 60vh); font: 900 2rem/1.1 var(--display); display: grid; place-items: center; text-align: center; padding: 1em; background: none; color: var(--ink); box-shadow: inset 0 0 0 6px color-mix(in srgb, var(--ink) 35%, transparent); }
 .buzzer.ready { padding: 0; background: var(--slab); color: var(--accent); box-shadow: 0 0.12em 0 0.06em color-mix(in srgb, var(--slab) 45%, transparent); font-size: min(4.6rem, 19vw); }

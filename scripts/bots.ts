@@ -31,7 +31,7 @@ function answer(c: PlayerControl): PlayerAction | null {
       const value = c.answerKind === 'bool' ? Math.random() < 0.5 : c.answerKind === 'choice' ? c.choices[r(c.choices.length)] : r(100);
       return { type: 'smart10', item: open[r(open.length)], answer: value };
     }
-    case 'q1': return c.submitted ? (c.last && c.submitted.falseHint === null ? { type: 'falseHint', hint: r(4) } : null) : { type: 'q1', answer: r(4), falseHint: null };
+    case 'q1': return c.submitted ? (c.last && c.submitted.falseHint === null ? { type: 'falseHint', hint: 1 + r(3) } : null) : { type: 'q1', answer: r(4), falseHint: null };
     default: return null;
   }
 }
