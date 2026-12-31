@@ -33,6 +33,11 @@
     {"id": "80er-90er-mc-028", "type": "mc", "difficulty": 5, "prompt": "Wer komponierte die Musik zum Musical „Elisabeth“, das 1992 im Theater an der Wien uraufgeführt wurde?", "answer": "Sylvester Levay", "wrong": ["Michael Kunze", "Frank Wildhorn", "Andrew Lloyd Webber"], "note": "Michael Kunze schrieb die Texte."},
     {"id": "80er-90er-mc-029", "type": "mc", "difficulty": 5, "prompt": "Welche Firma brachte 1983 mit dem DynaTAC 8000X das erste kommerzielle Handy auf den Markt?", "answer": "Motorola", "wrong": ["Nokia", "Ericsson", "Siemens"]},
     {"id": "80er-90er-mc-030", "type": "mc", "difficulty": 5, "prompt": "Was war „Teen Spirit“, nach dem Nirvana 1991 ihren größten Hit benannten, ursprünglich?", "answer": "Ein Deodorant", "wrong": ["Ein Energydrink", "Ein Skateboard-Label", "Ein Jugendmagazin"], "note": "Kurt Cobain kannte die Marke beim Schreiben angeblich gar nicht."},
+    {"id": "80er-90er-mc-031", "type": "mc", "difficulty": 1, "prompt": "Welche Boygroup sang „I Want It That Way“?", "answer": "Backstreet Boys", "wrong": ["*NSYNC", "Take That", "Westlife"]},
+    {"id": "80er-90er-mc-032", "type": "mc", "difficulty": 2, "prompt": "In welchem Tanzfilm von 1987 trägt Baby eine Wassermelone?", "answer": "Dirty Dancing", "wrong": ["Footloose", "Flashdance", "Grease"]},
+    {"id": "80er-90er-mc-033", "type": "mc", "difficulty": 3, "prompt": "Welche schwedische Band hatte 1986 mit „The Final Countdown“ einen Welthit?", "answer": "Europe", "wrong": ["Roxette", "Ace of Base", "The Cardigans"]},
+    {"id": "80er-90er-mc-034", "type": "mc", "difficulty": 4, "prompt": "Welche Sängerin landete 1983 mit „Total Eclipse of the Heart“ einen Welthit?", "answer": "Bonnie Tyler", "wrong": ["Kim Wilde", "Cyndi Lauper", "Kate Bush"]},
+    {"id": "80er-90er-mc-035", "type": "mc", "difficulty": 5, "prompt": "Welches Eurodance-Projekt veröffentlichte 1992 „Rhythm Is a Dancer“?", "answer": "Snap!", "wrong": ["Culture Beat", "2 Unlimited", "La Bouche"]},
 
     {"id": "80er-90er-estimate-001", "type": "estimate", "difficulty": 2, "prompt": "In welchem Jahr erschien Michael Jacksons Album „Thriller“?", "answer": 1982, "unit": ""},
     {"id": "80er-90er-estimate-002", "type": "estimate", "difficulty": 3, "prompt": "Aus wie vielen von außen sichtbaren Einzelsteinen besteht ein klassischer 3×3×3-Zauberwürfel?", "answer": 26, "unit": ""},

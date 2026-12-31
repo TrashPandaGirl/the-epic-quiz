@@ -52,7 +52,7 @@ function startFastest(s: MillionState, ctx: RoundCtx) {
   }
   s.ff = { id: q.id, prompt: q.prompt, items: q.items, shown: shuffle([0, 1, 2, 3], ctx.random) };
   s.stage = 'fastest';
-  s.deadline = ctx.now() + M.fastestSeconds * 1000;
+  s.deadline = ctx.show('question') + M.fastestSeconds * 1000;
   ctx.fx('whoosh');
 }
 
@@ -76,6 +76,7 @@ function finishFastest(s: MillionState, ctx: RoundCtx) {
   s.hot = ranking[0]?.pid ?? candidates[Math.floor(ctx.random() * candidates.length)] ?? null;
   s.stage = 'fastest-reveal';
   s.deadline = null;
+  ctx.show();
   ctx.fx('fanfare');
 }
 
@@ -88,9 +89,9 @@ function seat(s: MillionState, pid: string, ctx: RoundCtx) {
 }
 
 /** (Back) to the hot seat's decision; without a host it is timed so the game can't get stuck. */
-function toQuestion(s: MillionState, ctx: RoundCtx) {
+function toQuestion(s: MillionState, ctx: RoundCtx, at = ctx.now()) {
   s.stage = 'question';
-  s.deadline = ctx.noHost ? ctx.now() + SCORING.noHost.hotSeatSeconds * 1000 : null;
+  s.deadline = ctx.noHost ? at + SCORING.noHost.hotSeatSeconds * 1000 : null;
 }
 
 function nextLadderQuestion(s: MillionState, ctx: RoundCtx) {
@@ -106,11 +107,12 @@ function nextLadderQuestion(s: MillionState, ctx: RoundCtx) {
   s.lockedChoice = null;
   s.playAlong = {};
   s.playAlongGained = {};
-  toQuestion(s, ctx);
+  toQuestion(s, ctx, ctx.show('question'));
   ctx.fx('whoosh');
 }
 
 function endSeat(s: MillionState, reason: 'won' | 'wrong' | 'quit', ctx: RoundCtx) {
+  ctx.show();
   const pid = s.hot!;
   const base = reason === 'won' ? M.ladder[M.ladder.length - 1] : reason === 'quit' ? millionBank(s.level) : millionSafeAmount(s.level);
   const amount = base ? ctx.award(pid, base) : 0;
@@ -122,9 +124,10 @@ function endSeat(s: MillionState, reason: 'won' | 'wrong' | 'quit', ctx: RoundCt
 }
 
 function revealLadder(s: MillionState, ctx: RoundCtx) {
+  ctx.show();
   const q = s.q!;
   for (const [pid, choice] of Object.entries(s.playAlong)) {
-    if (choice === q.correct) s.playAlongGained[pid] = ctx.award(pid, M.playAlong);
+    if (choice === q.correct) s.playAlongGained[pid] = ctx.award(pid, ctx.points.playAlong);
   }
   s.stage = 'reveal';
   s.deadline = null;
@@ -181,7 +184,8 @@ export const million: RoundModule<MillionState, MillionOpts> = {
     const isHot = pid === s.hot;
     if (s.stage === 'fastest' && a.type === 'order' && eligibleForSeat(s, ctx).includes(pid) && !(pid in s.ffAnswers)) {
       if (!Array.isArray(a.order) || a.order.length !== 4 || [...a.order].sort().join() !== '0,1,2,3' || !a.order.every(Number.isInteger)) return;
-      const elapsed = M.fastestSeconds * 1000 - ((s.deadline ?? 0) - ctx.now()); // from the deadline, because a pause moves it
+      const total = M.fastestSeconds * 1000;
+      const elapsed = Math.min(total, total - ((s.deadline ?? 0) - ctx.now())); // from the deadline, because a pause moves it
       s.ffAnswers[pid] = { order: a.order, ms: deviceTime(ctx, pid, elapsed, a.reaction) };
       ctx.fx('lock');
       if (eligibleForSeat(s, ctx).every((id) => id in s.ffAnswers)) finishFastest(s, ctx);
@@ -225,7 +229,7 @@ export const million: RoundModule<MillionState, MillionOpts> = {
       } else if (s.stage === 'phone' && pid === s.friend) {
         s.friendAnswer = a.index;
         toQuestion(s, ctx);
-      } else if (s.stage === 'question' || s.stage === 'phone' || (s.stage === 'locked' && ctx.now() - (s.lockedAt ?? 0) < ctx.lag(pid))) {
+      } else if (s.stage === 'question' || s.stage === 'phone' || (s.stage === 'locked' && ctx.now() - (s.lockedAt ?? 0) < Math.max(ctx.lag(pid), ctx.outage(pid)))) {
         // play along: secret tip, changeable until the hot seat locks in (tips already on their way still count)
         s.playAlong[pid] = a.index;
       }
@@ -309,8 +313,13 @@ export const million: RoundModule<MillionState, MillionOpts> = {
     }
     return {
       ui: 'choice', title: `Mitraten · ${levelLabel}`, prompt: q.prompt, options: optionsFor(s),
-      selected: s.playAlong[pid] ?? null, live: true, locked: s.stage === 'locked', hint: `+${fmt(Math.round(M.playAlong * ctx.multiplier))} wenn richtig – geheim`,
+      selected: s.playAlong[pid] ?? null, live: true, locked: s.stage === 'locked', hint: `+${fmt(Math.round(ctx.points.playAlong * ctx.multiplier))} wenn richtig – geheim`,
     };
+  },
+  onTurn(s) {
+    if (s.stage === 'question' && s.hot) return { pid: s.hot, you: 'Heißer Stuhl', others: 'sitzt auf dem heißen Stuhl' };
+    if (s.stage === 'phone' && s.friend) return { pid: s.friend, you: 'Hilf am Telefon', others: 'hilft am Telefon' };
+    return null;
   },
   host(s, ctx) {
     if (s.stage === 'fastest') {
@@ -335,5 +344,7 @@ export const million: RoundModule<MillionState, MillionOpts> = {
     if (s.stage === 'question') lines.push('Warte auf den heißen Stuhl …');
     return { title: 'Die Million', lines, answer: `${LETTERS[q.correct]}  ${q.options[q.correct]}`, buttons };
   },
+  upNext: (s) => s.stage === 'fastest-reveal' || (s.stage === 'reveal' && s.lockedChoice === s.q!.correct && s.level < M.ladder.length)
+    || (s.stage === 'seat-result' && s.seatsPlayed < s.seatsTotal),
   questionId: (s) => (s.stage === 'fastest' ? s.ff?.id : s.q?.id) ?? null,
 };

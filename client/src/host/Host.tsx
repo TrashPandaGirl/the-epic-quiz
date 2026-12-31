@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import type { GameMode, GameLength, GameSettings, HostAction, HostView, RoundKind } from '../../../shared/types.ts';
-import { buildPlan } from '../../../server/plan.ts';
+import type { GameMode, GameLength, GameSettings, HostAction, HostView, MusicLevel, QuestionType, RoundKind } from '../../../shared/types.ts';
+import { buildPlan, freshGames, minutesLabel, planMinutes } from '../../../server/plan.ts';
 import { parseNumber } from '../../../shared/number.ts';
 import { storage, useConn } from '../socket.ts';
-import { AutoNext, Avatar, Countdown, fmt, useRoundAccent } from '../ui/bits.tsx';
+import { OwnQuestions } from './OwnQuestions.tsx';
+import { AutoNext, Avatar, Countdown, fmt, names, useRoundAccent } from '../ui/bits.tsx';
 
 const MODES: { id: GameMode; label: string }[] = [
   { id: 'ultimate', label: 'Ultimate' }, { id: 'board', label: 'Das Board' }, { id: 'million', label: 'Die Million' },
@@ -11,6 +12,8 @@ const MODES: { id: GameMode; label: string }[] = [
 ];
 const LENGTHS: { id: GameLength; label: string }[] = [{ id: 'short', label: 'Kurz' }, { id: 'medium', label: 'Mittel' }, { id: 'long', label: 'Lang' }];
 const ROUND_LABELS: Record<RoundKind, string> = { blitz: 'Tempo', board: 'Das Board', estimate: 'Näher dran', million: 'Die Million', smart10: 'Zehn auf einen Streich', q1: 'Ein Hinweis ist falsch', finale: 'Finale' };
+const MUSIC: { id: MusicLevel; label: string }[] = [{ id: 'off', label: 'Aus' }, { id: 'low', label: 'Leise' }, { id: 'high', label: 'Laut' }];
+const STOCK: Record<QuestionType, string> = { mc: 'Auswahlfragen', estimate: 'Schätzfragen', order: 'Reihenfolgen', smart10: 'Zehner-Fragen', q1: 'Rätsel' };
 const PIN = 'eq-pin';
 const times = (m: number) => `×${String(m).replace('.', ',')}`;
 
@@ -30,6 +33,8 @@ function Login({ onPin, failed }: { onPin: (pin: string) => void; failed: boolea
 function Setup({ v, send }: { v: HostView; send: (a: HostAction) => void }) {
   const [s, setS] = useState<GameSettings>(v.settings);
   const plan = buildPlan(s, () => 0.5);
+  const people = v.players.length || 4; // nobody there yet: a usual evening
+  const fresh = freshGames(plan, people, v.catalog);
   const movable = plan.filter((r) => r.kind !== 'finale');
   const move = (i: number, by: -1 | 1) => {
     const order = movable.map((r) => r.kind);
@@ -48,11 +53,13 @@ function Setup({ v, send }: { v: HostView; send: (a: HostAction) => void }) {
       <div className="seg">{MODES.map((m) => <button key={m.id} className={`btn ${s.mode === m.id ? 'selected' : ''}`} onClick={() => setS({ ...s, mode: m.id })}>{m.label}</button>)}</div>
       <div className="seg">
         {LENGTHS.map((l) => {
+          const p = buildPlan({ ...s, length: l.id }, () => 0.5);
           // Single modes are always one round (length = number of questions), so only Ultimate shows a count.
-          const n = s.mode === 'ultimate' ? buildPlan({ ...s, length: l.id }, () => 0.5).length : 0;
-          return <button key={l.id} className={`btn ${s.length === l.id ? 'selected' : ''}`} onClick={() => setS({ ...s, length: l.id })}>{l.label}{n > 0 && ` · ${n} ${n === 1 ? 'Runde' : 'Runden'}`}</button>;
+          const n = s.mode === 'ultimate' ? p.length : 0;
+          return <button key={l.id} className={`btn ${s.length === l.id ? 'selected' : ''}`} onClick={() => setS({ ...s, length: l.id })}><span className="length"><b>{l.label}</b>{p.length > 0 && <small>{minutesLabel(planMinutes(p, people))}{n > 0 && ` · ${n} ${n === 1 ? 'Runde' : 'Runden'}`}</small>}</span></button>;
         })}
       </div>
+      <div className="muted">Die Minuten gelten für zügiges Spielen{v.players.length > 1 ? ` zu ${v.players.length}` : ''}. Wer viel plaudert, braucht länger.</div>
       {s.mode === 'ultimate' && (
         <>
           <div className="muted">Runden (antippen zum Weglassen):</div>
@@ -86,14 +93,34 @@ function Setup({ v, send }: { v: HostView; send: (a: HostAction) => void }) {
           <input type="checkbox" checked={s.ownFirst !== false} onChange={(e) => setS({ ...s, ownFirst: e.target.checked })} />
           Eigene Fragen bevorzugen ({v.catalog.own.unused} von {v.catalog.own.total} unbenutzt)
         </label>
-      ) : <div className="muted">Eigene Fragen? Anleitung in eigene-fragen/ANLEITUNG.md, danach den Server neu starten.</div>}
+      ) : null}
       <button className="btn main" disabled={v.players.length === 0 || plan.length === 0} onClick={() => send({ type: 'start', settings: s })}>
         {v.players.length === 0 ? 'Warte auf Spieler …' : `Spiel starten mit ${v.players.length} Spieler${v.players.length === 1 ? '' : 'n'}`}
       </button>
       <div className="muted" style={{ fontSize: '0.85rem' }}>
-        Katalog: {v.catalog.categories} Kategorien · {Object.entries(v.catalog.questions).map(([t, n]) => `${t} ${v.catalog.unused[t as keyof typeof v.catalog.unused]}/${n}`).join(' · ')} unbenutzt
+        {plan.length > 0 && <>{fresh > 0 ? `Neue Fragen reichen noch für etwa ${fresh} ${fresh === 1 ? 'solches Spiel' : 'solche Spiele'}, danach kommen` : 'Für dieses Spiel sind nicht mehr genug neue Fragen da. Es kommen auch'} die ältesten zuerst wieder. </>}
+        Unbenutzt: {(Object.keys(STOCK) as QuestionType[]).map((t) => `${fmt(v.catalog.unused[t])} von ${fmt(v.catalog.questions[t])} ${STOCK[t]}`).join(' · ')}.
         {' '}<button className="btn small" onClick={() => confirm('Alle Fragen wieder als unbenutzt markieren?') && send({ type: 'resetUsed' })}>zurücksetzen</button>
       </div>
+    </section>
+  );
+}
+
+/** Who has won how often. Only in the lobby: during the ceremony the TV tells it. */
+function Wins({ v, send }: { v: HostView; send: (a: HostAction) => void }) {
+  const last = v.lastGame;
+  const drop = (g: NonNullable<typeof last>) => {
+    const when = new Date(g.endedAt).toLocaleString('de-AT', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+    if (confirm(`Spiel vom ${when} nicht werten? Gewonnen: ${names(g.winners)}. Das lässt sich nicht rückgängig machen.`)) send({ type: 'dropGame' });
+  };
+  return (
+    <section className="card wins">
+      <h2>Siege</h2>
+      <table className="num">
+        <thead><tr><th>Name</th><th>Heute</th><th>Insgesamt</th><th>Spiele</th></tr></thead>
+        <tbody>{v.tally.map((r) => <tr key={r.name}><td>{r.emoji} {r.name}</td><td>{r.tonight}</td><td className="gold">{r.total}</td><td>{r.games}</td></tr>)}</tbody>
+      </table>
+      {last && <button className="btn small quiet" onClick={() => drop(last)}>Letztes Spiel nicht werten</button>}
     </section>
   );
 }
@@ -121,6 +148,22 @@ function Players({ v, send }: { v: HostView; send: (a: HostAction) => void }) {
   );
 }
 
+/** The TV shows the code only in the lobby. Here it stays in reach for whoever drops out in the middle of a game. */
+function Rejoin({ v }: { v: HostView }) {
+  const gone = v.players.filter((p) => !p.connected).map((p) => p.name);
+  return (
+    <section className="card rejoin">
+      <img src={v.qr} alt="QR-Code zum Mitspielen" />
+      <div>
+        <h2>Zurück ins Spiel</h2>
+        {gone.length > 0 && <p role="status"><b>{names(gone)}</b> {gone.length > 1 ? 'sind' : 'ist'} offline.</p>}
+        <p>Code scannen, dann geht es mit allen Punkten weiter. Auf einem anderen Handy denselben Namen eingeben.</p>
+        <p className="muted">{v.joinUrl}</p>
+      </div>
+    </section>
+  );
+}
+
 export function Host() {
   const [authed, setAuthed] = useState<boolean | null>(null);
   const conn = useConn<HostView>(() => (storage.get(PIN) ? { role: 'host', pin: storage.get(PIN) } : null), {
@@ -131,7 +174,7 @@ export function Host() {
   const send = conn.host;
 
   if (!authed || !v) {
-    return <Login failed={authed === false} onPin={(pin) => { storage.set(PIN, pin); conn.socket.emit('hello', { role: 'host', pin }); }} />;
+    return <Login failed={authed === false} onPin={(pin) => { storage.set(PIN, pin); conn.emit('hello', { role: 'host', pin }); }} />;
   }
 
   const phaseButton =
@@ -149,9 +192,12 @@ export function Host() {
           </span>
         )}
       </header>
-      {!conn.connected && <div className="bad">Verbindung zum Server weg …</div>}
+      {!conn.connected && <div className="bad">Verbinde neu …</div>}
+      {v.noPhones && <div className="bad" role="status">Kein Handy erreichbar. Das Spiel geht von selbst weiter, sobald sie zurück sind.</div>}
+      {conn.waiting.length > 0 && <button className="btn main" onClick={() => send({ type: 'goAhead' })}>Ohne {names(conn.waiting)} weiter</button>}
 
       {v.phase === 'lobby' && <Setup v={v} send={send} />}
+      {v.phase === 'lobby' && <OwnQuestions total={v.catalog.own.total} own={conn.own} />}
       {v.autoNextAt !== null && !v.paused && <div className="muted"><AutoNext at={v.autoNextAt} paused={v.paused} />läuft von selbst</div>}
       {phaseButton && <button className="btn main" onClick={() => send(phaseButton.action)}>{phaseButton.label}</button>}
       {v.phase === 'end' && <button className="btn main" onClick={() => send({ type: 'toLobby' })}>Zurück zur Lobby (neues Spiel)</button>}
@@ -173,8 +219,13 @@ export function Host() {
         <button className="btn" disabled={v.paused} onClick={() => send({ type: 'undo' })}>↩ Rückgängig: {v.undo}</button>
       )}
 
+      <section className="card music" role="group" aria-label="Musik am Fernseher">
+        <h2>Musik</h2>
+        <div className="seg">{MUSIC.map((m) => <button key={m.id} className={`btn ${v.music === m.id ? 'selected' : ''}`} aria-pressed={v.music === m.id} onClick={() => send({ type: 'music', level: m.id })}>{m.label}</button>)}</div>
+      </section>
       <Players v={v} send={send} />
-      <p className="muted" style={{ fontSize: '0.85rem' }}>Spieler beitreten über: {v.joinUrl}</p>
+      {v.tally.length > 0 && <Wins v={v} send={send} />}
+      {v.qr ? <Rejoin v={v} /> : <p className="muted" style={{ fontSize: '0.85rem' }}>Spieler beitreten über: {v.joinUrl}</p>}
     </main>
   );
 }

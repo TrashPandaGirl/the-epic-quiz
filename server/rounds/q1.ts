@@ -10,7 +10,7 @@ export interface Q1State extends RoundStateBase {
   index: number;
   q: { id: string; hints: string[]; falseHint: number; options: string[]; correct: number; category: string } | null;
   shown: number;
-  shownAt?: number; // when the latest hint appeared
+  shownAt?: number[]; // when each hint appeared
   locks: Record<string, { answer: number; falseHint: number | null; shown: number }>;
   gained: Record<string, number>;
 }
@@ -22,17 +22,26 @@ export function q1Points(lock: { answer: number; falseHint: number | null; shown
   return C.byHintsShown[lock.shown - 1] + (lock.falseHint === falseHint ? C.falseHintBonus : 0);
 }
 
+/** The first hint is always true, otherwise nobody could know anything at that point. A false one moves to a random later place. */
+export function trueHintFirst(hints: string[], falseHint: number, random: () => number): { hints: string[]; falseHint: number } {
+  if (falseHint !== 0) return { hints, falseHint };
+  const to = 1 + Math.floor(random() * (hints.length - 1));
+  const rest = hints.slice(1);
+  return { hints: [...rest.slice(0, to), hints[0], ...rest.slice(to)], falseHint: to };
+}
+
 function nextQuestion(s: Q1State, ctx: RoundCtx) {
   const q = ctx.catalog.take('q1');
   if (!q) { s.done = true; s.deadline = null; return; }
   const options = shuffle([q.answer, ...q.wrong], ctx.random);
-  s.q = { id: q.id, hints: q.hints, falseHint: q.falseHint, options, correct: options.indexOf(q.answer), category: q.category };
+  s.q = { id: q.id, ...trueHintFirst(q.hints, q.falseHint, ctx.random), options, correct: options.indexOf(q.answer), category: q.category };
   s.shown = 1;
-  s.shownAt = ctx.now();
+  const at = ctx.show('question');
+  s.shownAt = [at];
   s.locks = {};
   s.gained = {};
   s.stage = 'hints';
-  s.deadline = ctx.now() + C.hintSeconds * 1000;
+  s.deadline = at + C.hintSeconds * 1000;
   ctx.fx('whoosh');
 }
 
@@ -43,13 +52,15 @@ function allLocked(s: Q1State, ctx: RoundCtx) {
 function showNext(s: Q1State, ctx: RoundCtx) {
   if (s.shown >= 4) return reveal(s, ctx);
   s.shown++;
-  s.shownAt = ctx.now();
+  const at = ctx.show();
+  s.shownAt = [...(s.shownAt ?? []), at];
   const [hint, last] = allLocked(s, ctx) ? [C.fastHintSeconds, C.bonusSeconds] : [C.hintSeconds, C.finalSeconds];
-  s.deadline = ctx.now() + (s.shown === 4 ? last : hint) * 1000;
+  s.deadline = at + (s.shown === 4 ? last : hint) * 1000;
   ctx.fx('tick');
 }
 
 function reveal(s: Q1State, ctx: RoundCtx) {
+  ctx.show();
   const q = s.q!;
   for (const [pid, lock] of Object.entries(s.locks)) s.gained[pid] = ctx.award(pid, q1Points(lock, q.correct, q.falseHint));
   s.stage = 'reveal';
@@ -75,11 +86,16 @@ export const q1: RoundModule<Q1State, Q1Opts> = {
     if (a.type === 'falseHint' && pid in s.locks) { s.locks[pid].falseHint = shownHint(s, a.hint); return; }
     if (a.type !== 'q1' || pid in s.locks || !Number.isInteger(a.answer) || a.answer < 0 || a.answer > 3) return;
     // Locked in while the next hint was still on its way to this phone: the hints it was showing count.
-    const missed = a.shown === s.shown - 1 && a.shown >= 1 && mayHaveMissed(ctx, pid, ctx.now() - (s.shownAt ?? 0));
-    s.locks[pid] = { answer: a.answer, falseHint: shownHint(s, a.falseHint), shown: missed ? s.shown - 1 : s.shown };
+    const claimed = Number.isInteger(a.shown) && a.shown! >= 1 ? a.shown! : s.shown;
+    let shown = s.shown;
+    while (shown > claimed && mayHaveMissed(ctx, pid, ctx.now() - (s.shownAt?.[shown - 1] ?? 0))) shown--;
+    s.locks[pid] = { answer: a.answer, falseHint: shownHint(s, a.falseHint), shown };
     ctx.fx('lock');
     if (!allLocked(s, ctx)) return;
-    if (s.shown < 4) showNext(s, ctx);
+    const latest = s.shownAt?.at(-1) ?? 0;
+    // The next hint is prepared already: let it appear, then go on quickly.
+    if (latest > ctx.now()) s.deadline = latest + (s.shown < 4 ? C.fastHintSeconds : C.bonusSeconds) * 1000;
+    else if (s.shown < 4) showNext(s, ctx);
     else s.deadline = Math.min(s.deadline ?? Infinity, ctx.now() + C.bonusSeconds * 1000);
   },
   onHost(s, a, ctx) {
@@ -127,7 +143,7 @@ export const q1: RoundModule<Q1State, Q1Opts> = {
       title: `Ein Hinweis ist falsch ${s.index + 1}/${s.count} · ${q.category}`,
       lines: [
         ...q.hints.map((h, i) => `${i < s.shown ? '👁' : '·'} ${i === q.falseHint ? '❌' : '✔︎'} ${h}`),
-        `${Object.keys(s.locks).length}/${ctx.players().length} eingeloggt`,
+        `${Object.keys(s.locks).length}/${ctx.players().length} festgelegt`,
       ],
       answer: q.options[q.correct],
       buttons: s.stage === 'hints'
@@ -135,5 +151,7 @@ export const q1: RoundModule<Q1State, Q1Opts> = {
         : [{ label: 'Weiter', action: { type: 'next' }, tone: 'main' }],
     };
   },
+  staysOpen: (s) => s.shown < 4,
+  upNext: (s) => (s.stage === 'hints' ? s.shown < 4 : s.index + 1 < s.count),
   questionId: (s) => s.q?.id ?? null,
 };

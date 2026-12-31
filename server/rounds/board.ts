@@ -26,6 +26,8 @@ export interface BoardState extends RoundStateBase {
   result: { pid: string | null; correct: boolean; delta: number } | null;
 }
 
+/** How far a phone's clock may be ahead, so that its press right at green seems to come before it. */
+const CLOCK_ERROR_MS = 300;
 const ROWS = SCORING.board.values.length;
 
 /** `options` are only shown without a host, when the game has to judge the answer itself. */
@@ -42,15 +44,19 @@ function startAnswering(s: BoardState, pid: string, ctx: RoundCtx) {
   s.stage = 'answering';
   s.buzzed = pid;
   // On a Doppelpack the question only appears now, so reading time comes on top.
+  const at = s.wager !== null ? ctx.show('question') : ctx.now();
   const read = s.wager !== null ? boardReadMs(cur(s)!.prompt) : 0;
-  s.deadline = ctx.noHost ? ctx.now() + read + SCORING.noHost.answerSeconds * 1000 : null;
+  s.deadline = ctx.noHost ? at + read + SCORING.noHost.answerSeconds * 1000 : null;
 }
 
 function openBuzzer(s: BoardState, seconds: number, ctx: RoundCtx) {
+  const at = ctx.show('buzzer');
+  // False starts while reading are locked from the moment the buzzer really turns green.
+  if (s.stage === 'reading') for (const pid of Object.keys(s.lockedUntil)) s.lockedUntil[pid] = at + SCORING.board.earlyBuzzLockMs;
   s.stage = 'open';
-  s.openedAt = ctx.now();
+  s.openedAt = at;
   s.buzzes = [];
-  s.deadline = ctx.now() + seconds * 1000;
+  s.deadline = at + seconds * 1000;
 }
 
 /** The phone measures the reaction itself, so a slow connection costs nothing; the server only keeps it plausible. */
@@ -59,7 +65,8 @@ function pressBuzzer(s: BoardState, pid: string, reaction: unknown, ctx: RoundCt
   const opened = s.openedAt ?? ctx.now();
   const buzzes = (s.buzzes ??= []);
   if (buzzes.some((b) => b.pid === pid)) return;
-  if (reaction === null) { // pressed before green, the message just arrived after it
+  // Pressed before green: the message arrived after it, or the buzzer is prepared but not green yet.
+  if (reaction === null || ctx.now() < opened - CLOCK_ERROR_MS) {
     s.lockedUntil[pid] = opened + earlyBuzzLockMs;
     return;
   }
@@ -74,7 +81,9 @@ function pressBuzzer(s: BoardState, pid: string, reaction: unknown, ctx: RoundCt
 function decideBuzz(s: BoardState, ctx: RoundCtx) {
   s.buzzes!.sort((a, b) => a.ms - b.ms); // stable: on a tie the first arrival wins
   const winner = s.buzzes!.find((b) => canBuzz(s, b.pid, ctx)); // may have been kicked meanwhile
-  if (winner) startAnswering(s, winner.pid, ctx); else reveal(s, ctx);
+  if (!winner) { reveal(s, ctx); return; }
+  ctx.buzzed(winner.pid, winner.ms);
+  startAnswering(s, winner.pid, ctx);
 }
 
 function cellValue(row: number, ctx: RoundCtx) {
@@ -86,7 +95,9 @@ function cur(s: BoardState): Cell | null {
 }
 
 function wagerMax(s: BoardState, ctx: RoundCtx) {
-  return Math.max(ctx.score(s.chooser!), Math.round(SCORING.board.dailyDoubleMinMax * ctx.multiplier));
+  const { maxWager } = ctx.points;
+  const own = Math.max(ctx.score(s.chooser!), Math.round(SCORING.board.dailyDoubleMinMax * ctx.multiplier));
+  return maxWager === null ? own : Math.min(own, Math.round(maxWager * ctx.multiplier));
 }
 
 function startReading(s: BoardState, ctx: RoundCtx) {
@@ -97,7 +108,7 @@ function startReading(s: BoardState, ctx: RoundCtx) {
   s.lockedUntil = {};
   s.buzzes = [];
   s.result = null;
-  s.openAt = ctx.now() + boardReadMs(c.prompt);
+  s.openAt = ctx.show('question') + boardReadMs(c.prompt);
   s.deadline = s.openAt;
   ctx.fx('whoosh');
 }
@@ -121,6 +132,7 @@ function selectCell(s: BoardState, col: number, row: number, ctx: RoundCtx) {
 }
 
 function reveal(s: BoardState, ctx: RoundCtx) {
+  ctx.show();
   s.stage = 'reveal';
   s.deadline = null;
   if (!s.result) { s.result = { pid: null, correct: false, delta: 0 }; ctx.fx('reveal'); }
@@ -162,7 +174,7 @@ export const board: RoundModule<BoardState, BoardOpts> = {
   create(ctx, opts) {
     const shuffled = shuffle(ctx.catalog.boardCategories(), ctx.random);
     const mine = (slug: string) => Number(ctx.catalog.ownFirst && ctx.catalog.hasUnusedOwn(slug));
-    const cats = shuffled.sort((a, b) => mine(b.slug) - mine(a.slug)).slice(0, opts.columns);
+    const cats = shuffled.sort((a, b) => mine(b.slug) - mine(a.slug) || ctx.catalog.timesHeard(a.slug) - ctx.catalog.timesHeard(b.slug)).slice(0, opts.columns);
     const cells: Cell[][] = cats.map((cat) => Array.from({ length: ROWS }, (_, row) => {
       const q = ctx.catalog.take('mc', (q) => q.categorySlug === cat.slug && q.difficulty === row + 1)!;
       return { ...cellQuestion(q, ctx), used: false, dd: false, difficulty: row + 1, slug: cat.slug };
@@ -257,7 +269,12 @@ export const board: RoundModule<BoardState, BoardOpts> = {
     }
     if (s.stage === 'wager') {
       if (pid !== s.chooser) return { ui: 'wait', title: 'Doppelpack!', text: `${ctx.name(s.chooser!)} setzt einen Einsatz …` };
-      return { ui: 'wager', title: 'Doppelpack!', text: `Kategorie: ${ctx.catalog.category(c!.slug).name}. Wie viel setzt du?`, min: 0, max: wagerMax(s, ctx), submitted: null };
+      const max = wagerMax(s, ctx);
+      const limited = max < ctx.score(pid);
+      return {
+        ui: 'wager', title: 'Doppelpack!', text: `Kategorie: ${ctx.catalog.category(c!.slug).name}. Wie viel setzt du?${limited ? ` Höchstens ${fmt(max)}.` : ''}`,
+        min: 0, max, untouched: Math.min(max, cellValue(s.current!.row, ctx)), submitted: null, ...(limited && { limited }),
+      };
     }
     if (s.stage === 'reveal') {
       const r = s.result;
@@ -275,7 +292,7 @@ export const board: RoundModule<BoardState, BoardOpts> = {
     if (s.stage === 'open' && s.buzzes?.some((b) => b.pid === pid)) return { ui: 'buzzer', title, state: 'locked', text: 'Gedrückt!' };
     if (s.stage === 'open') return { ui: 'buzzer', title, state: 'ready', lockedUntil: s.lockedUntil[pid] };
     if (s.buzzed === pid) return { ui: 'buzzer', title, state: 'won', text: 'Antworte laut!' };
-    return { ui: 'buzzer', title, state: 'locked', text: `${ctx.name(s.buzzed!)} antwortet …` };
+    return { ui: 'buzzer', title, state: 'locked', text: 'Buzzer gesperrt' };
   },
   host(s, ctx) {
     const c = cur(s);
@@ -306,5 +323,13 @@ export const board: RoundModule<BoardState, BoardOpts> = {
       ],
     };
   },
+  onTurn(s, ctx) {
+    if (s.stage === 'select' && s.chooser) return { pid: s.chooser, you: 'Wähl ein Feld', others: 'wählt ein Feld' };
+    if (s.stage === 'wager' && s.chooser) return { pid: s.chooser, you: 'Setz deinen Einsatz', others: 'setzt einen Einsatz' };
+    if (s.stage === 'answering' && s.buzzed) return { pid: s.buzzed, you: ctx.noHost ? 'Tipp deine Antwort an' : 'Antworte laut', others: 'antwortet' };
+    return null;
+  },
+  upNext: (s) => s.stage === 'reading',
+  turn: (s) => `${s.cells.flat().filter((c) => c.used).length}.${s.tried.length}`,
   questionId: (s) => cur(s)?.qid ?? null,
 };

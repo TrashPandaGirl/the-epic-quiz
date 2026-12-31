@@ -33,6 +33,11 @@
     {"id": "serien-mc-028", "type": "mc", "difficulty": 5, "prompt": "Wie heißt das mysteriöse Forschungsprojekt, dessen Stationen die Gestrandeten in „Lost“ auf der Insel finden?", "answer": "Dharma-Initiative", "wrong": ["Umbrella Corporation", "Weyland-Yutani", "Massive Dynamic"]},
     {"id": "serien-mc-029", "type": "mc", "difficulty": 5, "prompt": "In welcher Stadt spielt die Krimiserie „The Wire“?", "answer": "Baltimore", "wrong": ["Philadelphia", "Detroit", "Chicago"]},
     {"id": "serien-mc-030", "type": "mc", "difficulty": 5, "prompt": "Wie heißt der Hund von Al Bundy in „Eine schrecklich nette Familie“?", "answer": "Buck", "wrong": ["Duke", "Spike", "Max"]},
+    {"id": "serien-mc-031", "type": "mc", "difficulty": 1, "prompt": "In welcher Stadt wohnen die Simpsons?", "answer": "Springfield", "wrong": ["Shelbyville", "Quahog", "South Park"]},
+    {"id": "serien-mc-032", "type": "mc", "difficulty": 2, "prompt": "Welche österreichische Serie dreht sich um einen Polizeihund in Wien?", "answer": "Kommissar Rex", "wrong": ["SOKO Donau", "Trautmann", "Medicopter 117"]},
+    {"id": "serien-mc-033", "type": "mc", "difficulty": 3, "prompt": "Welche Netflix-Serie erzählt das Leben von Queen Elizabeth II.?", "answer": "The Crown", "wrong": ["Downton Abbey", "Victoria", "Bridgerton"]},
+    {"id": "serien-mc-034", "type": "mc", "difficulty": 4, "prompt": "In welcher Serie kommt Piper Chapman ins Frauengefängnis?", "answer": "Orange Is the New Black", "wrong": ["Prison Break", "Wentworth", "Good Girls"]},
+    {"id": "serien-mc-035", "type": "mc", "difficulty": 5, "prompt": "Wer spielte in den 80ern die Titelrolle in „MacGyver“?", "answer": "Richard Dean Anderson", "wrong": ["Don Johnson", "Tom Selleck", "Lorenzo Lamas"]},
 
     {"id": "serien-estimate-001", "type": "estimate", "difficulty": 3, "prompt": "Wie viele Folgen hat „Breaking Bad“ insgesamt?", "answer": 62, "unit": "Folgen"},
     {"id": "serien-estimate-002", "type": "estimate", "difficulty": 3, "prompt": "Wie viele Folgen hat „Friends“ in zehn Staffeln?", "answer": 236, "unit": "Folgen"},

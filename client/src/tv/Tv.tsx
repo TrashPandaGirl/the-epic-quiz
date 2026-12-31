@@ -2,8 +2,9 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { type PlaceGroup, ceremonyStep, placeGroups } from '../../../shared/ceremony.ts';
 import type { PlayerInfo, TvView } from '../../../shared/types.ts';
 import { serverNow, useConn, useTicker } from '../socket.ts';
-import { play, unlockAudio } from '../sound.ts';
-import { AutoNext, Avatar, fmt, useFitRow, useFitText, useRoundAccent, useTimeLeft } from '../ui/bits.tsx';
+import { audioContext, play, setMusic, unlockAudio } from '../sound.ts';
+import { AutoNext, Avatar, fmt, names as list, useFitRow, useFitText, useRoundAccent, useTimeLeft } from '../ui/bits.tsx';
+import { Music, moodFor } from './music.ts';
 import { Stage, clockRuns, stageLook } from './stages.tsx';
 
 type S = Record<string, any>;
@@ -33,7 +34,7 @@ function PlayerStrip({ v }: { v: TvView }) {
   return (
     <footer ref={ref} className="tv-strip">
       {v.players.map((p) => (
-        <div key={p.id} className={`chip ${chipState(v.stage as S | null, p.id)} ${p.connected ? '' : 'offline'}`}>
+        <div key={p.id} className={`chip ${v.turn?.pid === p.id && !v.turn.over ? 'active' : chipState(v.stage as S | null, p.id)} ${p.connected ? '' : 'offline'}`}>
           <Avatar p={p} />
           <span>{p.name}</span>
           {!v.secretScores && <span className="score num">{fmt(p.score)}</span>}
@@ -82,6 +83,14 @@ function Lobby({ v, audio }: { v: TvView; audio: boolean }) {
       </section>
     </>
   );
+}
+
+/** Whose phone lags or holds the game up, so the room knows it is the Wi-Fi and not the game. */
+function WeakSignal({ v, waiting }: { v: TvView; waiting: string[] }) {
+  if (waiting.length > 0) return <div className="weak-signal waiting" role="status">⏳ Warte auf {waiting.length > 3 ? `${waiting.length} Geräte` : list(waiting)} …</div>;
+  const names = v.players.filter((p) => p.weak && p.connected).map((p) => p.name);
+  if (names.length === 0) return null;
+  return <div className="weak-signal" role="status">📶 Schlechter Empfang: {names.length > 3 ? `${names.length} Handys` : names.join(', ')}</div>;
 }
 
 function PlanLine({ v }: { v: TvView }) {
@@ -168,11 +177,9 @@ function Ceremony({ groups, shown, drum }: { groups: PlaceGroup<PlayerInfo>[]; s
   const names = (ps: PlayerInfo[]) => ps.map((p) => p.name).join(' & ');
   const now = groups[shown - 1];
   const headline = done ? names(winners) : drum ? 'Und gewonnen hat …' : now ? `Platz ${now.place}: ${names(now.players)}` : 'Siegerehrung';
-  const stripes = winners.map((p, i) => `${p.color} ${(i / winners.length) * 100}% ${((i + 1) / winners.length) * 100}%`).join(', ');
   const steps = groups.flatMap((g, gi) => g.players.map((p) => ({ p, g, gi })));
   return (
     <>
-      {done && <div className="winner-flood" style={{ background: `linear-gradient(100deg, ${stripes})` }} />}
       <section className="ceremony-head" aria-live="polite">
         <h1 key={headline} className="display" style={{ '--len': nameLen(headline) } as React.CSSProperties}>{headline}</h1>
         {done && <p>{winners.length > 1 ? 'gewinnen mit je' : 'gewinnt mit'} {fmt(winners[0]?.score ?? 0)} Punkten</p>}
@@ -194,6 +201,42 @@ function Ceremony({ groups, shown, drum }: { groups: PlaceGroup<PlayerInfo>[]; s
   );
 }
 
+/** What stays on until the next game: everybody's points and wins, and the awards. */
+function Closing({ v, groups }: { v: TvView; groups: PlaceGroup<PlayerInfo>[] }) {
+  const rows = [...groups].reverse().flatMap((g) => g.players.map((p) => ({ p, place: g.place })));
+  const winners = groups.at(-1)?.players ?? [];
+  const headline = `${list(winners.map((p) => p.name))} ${winners.length > 1 ? 'gewinnen' : 'gewinnt'}`;
+  const counted = Object.keys(v.wins).length > 0; // not for a game played alone
+  const who = (pid: string) => v.players.find((p) => p.id === pid);
+  return (
+    <section className={`closing ${v.honors.length ? '' : 'alone'}`} style={{ '--rows': rows.length } as React.CSSProperties}>
+      <h1 className="display" style={{ '--len': nameLen(headline) } as React.CSSProperties}>{headline}</h1>
+      <table className="num">
+        <thead><tr><th /><th /><th>Punkte</th>{counted && <><th>Siege heute</th><th>insgesamt</th></>}</tr></thead>
+        <tbody>
+          {rows.map(({ p, place }) => (
+            <tr key={p.id} style={{ '--c': p.color } as React.CSSProperties}>
+              <td className="display">{place}</td><td><span className="who">{p.emoji} {p.name}</span></td><td className="gold">{fmt(p.score)}</td>
+              {counted && <><td>{v.wins[p.id]?.tonight ?? 0}</td><td>{v.wins[p.id]?.total ?? 0}</td></>}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {v.honors.length > 0 && (
+        <ul>
+          {v.honors.map((h, i) => { const p = who(h.pid); return p && <li key={h.title} style={{ '--c': p.color, animationDelay: `${0.4 + i * 0.5}s` } as React.CSSProperties}><small>{h.title}</small><b className="display">{p.emoji} {p.name}</b><span className="num">{h.text}</span></li>; })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** The winner's color, or stripes if several share the first place. */
+function WinnerFlood({ winners }: { winners: PlayerInfo[] }) {
+  const stripes = winners.map((p, i) => `${p.color} ${(i / winners.length) * 100}% ${((i + 1) / winners.length) * 100}%`).join(', ');
+  return <div className="winner-flood" style={{ background: `linear-gradient(100deg, ${stripes})` }} />;
+}
+
 /**
  * The stage is the clock: an area grows over the round's color as time runs out (its shape per round is in styles.css).
  * `--left` is the share of time left, 100 = nothing covered.
@@ -203,9 +246,24 @@ function FloodClock({ v }: { v: TvView }) {
   const s = v.stage as S | null;
   let left = 100;
   if (v.phase === 'intro') left = 70;
-  else if (s && clockRuns(s) && time) left = s.kind === 'smart10' ? Math.ceil(time.pct / 10) * 10 : time.pct; // ten fields, ten strides
+  else if (s && clockRuns(s) && time) left = s.kind === 'smart10' ? Math.ceil(time.pct / 10) * 10 : time.pct; // in ten strides
   else if (s?.kind === 'million' && s.stage === 'locked') left = 25; // hold your breath
   return <div className="flood-clock" style={{ '--left': left } as React.CSSProperties} aria-hidden="true" />;
+}
+
+/** Plays along once sound is allowed. Silent while the connection is gone: nobody could turn it off. */
+function useMusic(v: TvView | null, on: boolean, won: boolean) {
+  const music = useRef<Music | null>(null);
+  useEffect(() => {
+    const ctx = on ? audioContext() : null;
+    if (!ctx) return;
+    const m = (music.current = new Music(ctx));
+    setMusic(m);
+    const t = setInterval(() => m.schedule(), 60);
+    return () => { clearInterval(t); m.set('home', null, 'off'); setMusic(null); music.current = null; };
+  }, [on]);
+  // Without dependencies: also after the effect above has just created it.
+  useEffect(() => { music.current?.set(v?.round?.kind ?? 'home', v && moodFor(v, won), v?.music ?? 'off'); });
 }
 
 export function Tv() {
@@ -217,7 +275,8 @@ export function Tv() {
   const groups = placeGroups(v?.players ?? []);
   const step = ceremonyStep(serverNow() - (v?.endedAt ?? 0), groups.length);
   const won = v?.phase === 'end' && step.shown === groups.length;
-  useTicker(v?.phase === 'end' && !won, 100);
+  useTicker(v?.phase === 'end' && !step.closing, 100);
+  useMusic(conn.connected ? v : null, audio, won);
   const enableAudio = () => { unlockAudio(); setAudio(true); };
   if (!v) return <div className="overlay">Verbinde …</div>;
   const flood = !!v.round && (v.phase === 'intro' || v.phase === 'round');
@@ -225,6 +284,7 @@ export function Tv() {
   return (
     <div style={look?.style} className={`tv ${flood ? 'flood' : ''} ${look?.className ?? ''} ${v.phase === 'end' ? 'ceremony' : ''} ${won ? 'won' : ''} ${v.phase === 'lobby' ? 'lobby' : v.phase === 'scores' ? 'between' : ''}`} onClick={enableAudio} onKeyDown={enableAudio} tabIndex={0}>
       {flood && <FloodClock v={v} />}
+      {won && <WinnerFlood winners={groups.at(-1)?.players ?? []} />}
       <header className="tv-top">
         <div className="tv-brand">⚡ THE <span>EPIC</span> QUIZ</div>
         {v.round && v.phase === 'round' && (
@@ -237,14 +297,15 @@ export function Tv() {
         </div>}
       </header>
       {/* Own keys: otherwise the lobby and the ceremony inherit the font size useFitText left on the last stage. */}
-      {v.phase === 'lobby' ? <main key="lobby" className="tv-stage"><Lobby v={v} audio={audio} /></main> : v.phase === 'end' ? <main key="end" className="tv-stage"><Ceremony groups={groups} {...step} /></main> : <main key="stage" className="tv-stage" ref={stageRef}>
+      {v.phase === 'lobby' ? <main key="lobby" className="tv-stage"><Lobby v={v} audio={audio} /></main> : v.phase === 'end' ? (step.closing ? <main key="closing" className="tv-stage" ref={stageRef}><Closing v={v} groups={groups} /></main> : <main key="end" className="tv-stage"><Ceremony groups={groups} shown={step.shown} drum={step.drum} /></main>) : <main key="stage" className="tv-stage" ref={stageRef}>
         {v.phase === 'intro' && <><Intro v={v} /><PlanLine v={v} /></>}
         {v.phase === 'round' && v.stage && <Stage v={v} s={v.stage as S} />}
         {v.phase === 'scores' && <Scores v={v} />}
       </main>}
       {v.phase === 'scores' ? <NextUp v={v} /> : v.phase !== 'lobby' && v.phase !== 'end' ? <PlayerStrip v={v} /> : <div />}
-      {v.paused && <div className="overlay">Kurze Pause</div>}
-      {!conn.connected && <div className="overlay">Verbindung zum Server weg …</div>}
+      <WeakSignal v={v} waiting={conn.waiting} />
+      {v.paused && <div className="overlay">{v.noPhones ? 'Kein Handy erreichbar. Gleich geht es weiter …' : 'Kurze Pause'}</div>}
+      {!conn.connected && <div className="overlay">Verbinde neu …</div>}
     </div>
   );
 }

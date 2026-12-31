@@ -33,6 +33,11 @@
     {"id": "hauptstaedte-flaggen-mc-028", "type": "mc", "difficulty": 5, "prompt": "Welches Land hat als einziges eine Nationalflagge mit unterschiedlicher Vorder- und Rückseite?", "answer": "Paraguay", "wrong": ["Uruguay", "Bolivien", "Ecuador"], "note": "Vorne prangt das Staatswappen, hinten das Siegel des Schatzamts."},
     {"id": "hauptstaedte-flaggen-mc-029", "type": "mc", "difficulty": 5, "prompt": "Welcher Karibikstaat zeigt einen Papagei auf seiner Flagge?", "answer": "Dominica", "wrong": ["Grenada", "St. Lucia", "Barbados"], "note": "Es ist der Kaiseramazone (Sisserou), der nur auf Dominica vorkommt."},
     {"id": "hauptstaedte-flaggen-mc-030", "type": "mc", "difficulty": 5, "prompt": "Wie heißt die Hauptstadt Bhutans?", "answer": "Thimphu", "wrong": ["Paro", "Punakha", "Kathmandu"]},
+    {"id": "hauptstaedte-flaggen-mc-031", "type": "mc", "difficulty": 1, "prompt": "Was ist die Hauptstadt von Italien?", "answer": "Rom", "wrong": ["Mailand", "Neapel", "Venedig"]},
+    {"id": "hauptstaedte-flaggen-mc-032", "type": "mc", "difficulty": 2, "prompt": "Welches Land hat ein weißes Kreuz auf einer quadratischen roten Flagge?", "answer": "Schweiz", "wrong": ["Dänemark", "Georgien", "Norwegen"]},
+    {"id": "hauptstaedte-flaggen-mc-033", "type": "mc", "difficulty": 3, "prompt": "Was ist die Hauptstadt von Vietnam?", "answer": "Hanoi", "wrong": ["Ho-Chi-Minh-Stadt", "Vientiane", "Bangkok"]},
+    {"id": "hauptstaedte-flaggen-mc-034", "type": "mc", "difficulty": 4, "prompt": "Was ist die Hauptstadt von Kasachstan?", "answer": "Astana", "wrong": ["Almaty", "Taschkent", "Bischkek"], "note": "Von 2019 bis 2022 hieß die Stadt Nur-Sultan."},
+    {"id": "hauptstaedte-flaggen-mc-035", "type": "mc", "difficulty": 5, "prompt": "Was ist die Hauptstadt von Burkina Faso?", "answer": "Ouagadougou", "wrong": ["Bamako", "Niamey", "Lomé"]},
 
     {"id": "hauptstaedte-flaggen-estimate-001", "type": "estimate", "difficulty": 3, "prompt": "In welchem Jahr trat der US-Kongress erstmals in der neuen Hauptstadt Washington zusammen?", "answer": 1800, "unit": ""},
     {"id": "hauptstaedte-flaggen-estimate-002", "type": "estimate", "difficulty": 4, "prompt": "In welchem Jahr wurde Canberra offiziell gegründet und benannt?", "answer": 1913, "unit": ""},

@@ -37,6 +37,11 @@
     {"id": "sport-mc-028", "type": "mc", "difficulty": 5, "prompt": "Wie schwer ist die Kugel beim Kugelstoßen der Männer?", "answer": "7,26 kg", "wrong": ["5,00 kg", "6,25 kg", "8,50 kg"], "note": "Das sind genau 16 englische Pfund; bei den Frauen sind es 4 kg."},
     {"id": "sport-mc-029", "type": "mc", "difficulty": 5, "prompt": "Welcher Spieler erzielte 1962 in einem einzigen NBA-Spiel 100 Punkte?", "answer": "Wilt Chamberlain", "wrong": ["Kareem Abdul-Jabbar", "Bill Russell", "Elgin Baylor"]},
     {"id": "sport-mc-030", "type": "mc", "difficulty": 5, "prompt": "Wie nennt man im Golf ein Ergebnis von drei Schlägen unter Par auf einem Loch?", "answer": "Albatros", "wrong": ["Eagle", "Condor", "Birdie"], "note": "Ein Condor – vier unter Par – ist noch seltener und gelang erst einer Handvoll Spielern."},
+    {"id": "sport-mc-031", "type": "mc", "difficulty": 1, "prompt": "In welcher Sportart schlägt man eine gelbe Filzkugel über ein Netz?", "answer": "Tennis", "wrong": ["Badminton", "Volleyball", "Tischtennis"]},
+    {"id": "sport-mc-032", "type": "mc", "difficulty": 2, "prompt": "In welcher Sportart wurde Michael Jordan zum Weltstar?", "answer": "Basketball", "wrong": ["American Football", "Boxen", "Eishockey"]},
+    {"id": "sport-mc-033", "type": "mc", "difficulty": 3, "prompt": "Wie viele Punkte bringt ein Touchdown im American Football, ohne Zusatzpunkt?", "answer": "6", "wrong": ["3", "5", "7"]},
+    {"id": "sport-mc-034", "type": "mc", "difficulty": 4, "prompt": "Welche Farbe haben die Punkte auf dem Trikot des besten Bergfahrers der Tour de France?", "answer": "Rot", "wrong": ["Blau", "Grün", "Schwarz"]},
+    {"id": "sport-mc-035", "type": "mc", "difficulty": 5, "prompt": "Wer schaffte im Tennis zweimal den Grand Slam im Einzel, 1962 und 1969?", "answer": "Rod Laver", "wrong": ["Björn Borg", "Roy Emerson", "Don Budge"]},
 
     {"id": "sport-estimate-001", "type": "estimate", "difficulty": 3, "prompt": "In welchem Jahr fand die erste Tour de France statt?", "answer": 1903, "unit": ""},
     {"id": "sport-estimate-002", "type": "estimate", "difficulty": 4, "prompt": "Wie viele Zentimeter hoch sprang Javier Sotomayor 1993 bei seinem Hochsprung-Weltrekord?", "answer": 245, "unit": "cm"},

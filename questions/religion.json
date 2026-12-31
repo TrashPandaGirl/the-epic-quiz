@@ -33,6 +33,11 @@
     {"id": "religion-mc-028", "type": "mc", "difficulty": 5, "prompt": "Wie heißt die heilige Schrift der Sikhs?", "answer": "Guru Granth Sahib", "wrong": ["Bhagavad Gita", "Upanishaden", "Ramayana"]},
     {"id": "religion-mc-029", "type": "mc", "difficulty": 5, "prompt": "Wie heißt die Sammlung heiliger Texte der Zoroastrier, der Anhänger Zarathustras?", "answer": "Avesta", "wrong": ["Veden", "Tripitaka", "Mischna"]},
     {"id": "religion-mc-030", "type": "mc", "difficulty": 5, "prompt": "Welcher Papst gründete 1506 die Schweizergarde?", "answer": "Julius II.", "wrong": ["Sixtus IV.", "Leo X.", "Alexander VI."], "note": "Im selben Jahr ließ er auch den Grundstein für den neuen Petersdom legen."},
+    {"id": "religion-mc-031", "type": "mc", "difficulty": 1, "prompt": "Wie heißt die heilige Schrift der Christen?", "answer": "Bibel", "wrong": ["Talmud", "Edda", "Tripitaka"]},
+    {"id": "religion-mc-032", "type": "mc", "difficulty": 2, "prompt": "Wer baute laut Bibel eine Arche?", "answer": "Noah", "wrong": ["Abraham", "Jona", "David"]},
+    {"id": "religion-mc-033", "type": "mc", "difficulty": 3, "prompt": "Wie heißt das Gebetshaus der Juden?", "answer": "Synagoge", "wrong": ["Moschee", "Pagode", "Kathedrale"]},
+    {"id": "religion-mc-034", "type": "mc", "difficulty": 4, "prompt": "Wie heißt der Turm, von dem in einer Moschee zum Gebet gerufen wird?", "answer": "Minarett", "wrong": ["Mihrab", "Medrese", "Minbar"]},
+    {"id": "religion-mc-035", "type": "mc", "difficulty": 5, "prompt": "Welcher Reformator prägte im 16. Jahrhundert Genf?", "answer": "Johannes Calvin", "wrong": ["Ulrich Zwingli", "Philipp Melanchthon", "Thomas Müntzer"]},
 
     {"id": "religion-estimate-001", "type": "estimate", "difficulty": 3, "prompt": "Wie viele Suren (Kapitel) hat der Koran?", "answer": 114, "unit": ""},
     {"id": "religion-estimate-002", "type": "estimate", "difficulty": 3, "prompt": "Wie viele Bücher umfasst das Neue Testament?", "answer": 27, "unit": ""},

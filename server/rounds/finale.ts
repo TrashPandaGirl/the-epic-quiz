@@ -28,7 +28,7 @@ function minWager(ctx: RoundCtx, pid: string) {
 function toAnswer(s: FinaleState, ctx: RoundCtx) {
   for (const id of playerIds(ctx)) if (!(id in s.wagers)) s.wagers[id] = minWager(ctx, id);
   s.stage = 'answer';
-  s.deadline = ctx.now() + F.answerSeconds * 1000;
+  s.deadline = ctx.show('question') + F.answerSeconds * 1000;
   ctx.fx('whoosh');
 }
 
@@ -46,6 +46,7 @@ function toJudging(s: FinaleState, ctx: RoundCtx) {
 function maybeReveal(s: FinaleState, ctx: RoundCtx) {
   const ids = Object.keys(s.wagers);
   if (!ids.every((id) => id in s.judged)) return;
+  ctx.show();
   for (const id of ids) s.gained[id] = ctx.award(id, s.judged[id] ? s.wagers[id] : -s.wagers[id], { raw: true });
   s.stage = 'reveal';
   ctx.fx('fanfare');
@@ -91,7 +92,7 @@ export const finale: RoundModule<FinaleState, {}> = {
       if (q) s.q = q;
       s.answers = {};
       s.judged = {};
-      if (s.stage !== 'wager') { s.stage = 'answer'; s.deadline = ctx.now() + F.answerSeconds * 1000; }
+      if (s.stage !== 'wager') { s.stage = 'answer'; s.deadline = ctx.show('question') + F.answerSeconds * 1000; }
     }
   },
   onTimeout(s, ctx) {
@@ -114,8 +115,8 @@ export const finale: RoundModule<FinaleState, {}> = {
     if (!s.q) return { ui: 'wait', title };
     if (s.stage === 'wager') {
       const min = minWager(ctx, pid);
-      const rule = min > 0 ? ` Mindestens ${fmt(min)}, ein Drittel deiner Punkte. Das gilt auch, wenn die Zeit abläuft.` : '';
-      return { ui: 'wager', title, text: `Kategorie: ${s.q.category}. Wie viel setzt du?${rule}`, min, max: maxWager(ctx, pid), submitted: s.wagers[pid] ?? null };
+      const rule = min > 0 ? ` Mindestens ${fmt(min)}, ein Drittel deiner Punkte. Das gilt auch, wenn du nichts auswählst.` : '';
+      return { ui: 'wager', title, text: `Kategorie: ${s.q.category}. Wie viel setzt du?${rule}`, min, max: maxWager(ctx, pid), untouched: min, submitted: s.wagers[pid] ?? null };
     }
     if (s.stage === 'answer' && ctx.noHost) {
       const picked = pid in s.answers ? s.q.options.indexOf(s.answers[pid]) : null;

@@ -5,6 +5,8 @@ import { serverNow, useTicker } from '../socket.ts';
 export const fmt = (n: number) => Math.round(n).toLocaleString('de-AT');
 /** For estimates: keeps decimals (1,5 m) and writes four digits in one piece, since they are mostly years (1771, but 10 888). */
 export const fmtExact = (n: number) => n.toLocaleString('de-AT', { maximumFractionDigits: 3, useGrouping: 'min2' as unknown as boolean });
+/** "Anna, Fritz und Tobi" */
+export const names = (n: string[]) => (n.length < 2 ? n.join() : `${n.slice(0, -1).join(', ')} und ${n.at(-1)}`);
 export const LETTERS = ['A', 'B', 'C', 'D'];
 
 /** Tints the whole page in the current round's accent color (body[data-round] in styles.css). */
@@ -13,8 +15,8 @@ export function useRoundAccent(kind: string | undefined) {
   useLayoutEffect(() => { document.body.dataset.round = kind ?? ''; }, [kind]);
 }
 
-/** Phones: 'own' = look up (or you have the floor), 'go' = buzzer open, 'off' = buzzer dead, none = the round's color: your move. */
-export type PhoneLook = 'own' | 'go' | 'off' | '';
+/** Phones: 'turn' = everybody waits for you, 'own' = look up, 'go' = buzzer open, 'off' = buzzer dead, none = the round's color: everybody plays. */
+export type PhoneLook = 'turn' | 'own' | 'go' | 'off' | '';
 export function usePhoneLook(look: PhoneLook, own: string | undefined, round: string | undefined) {
   useLayoutEffect(() => {
     document.body.dataset.look = look;

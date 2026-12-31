@@ -33,6 +33,11 @@
     {"id": "literatur-mc-028", "type": "mc", "difficulty": 5, "prompt": "Welche Autorin veröffentlichte ihre Romane unter dem männlichen Pseudonym „George Eliot“?", "answer": "Mary Ann Evans", "wrong": ["Charlotte Brontë", "Elizabeth Gaskell", "Mary Shelley"]},
     {"id": "literatur-mc-029", "type": "mc", "difficulty": 5, "prompt": "Wie heißt das fiktive Dorf, in dem Gabriel García Márquez' „Hundert Jahre Einsamkeit“ spielt?", "answer": "Macondo", "wrong": ["Comala", "Güllen", "Mahagonny"]},
     {"id": "literatur-mc-030", "type": "mc", "difficulty": 5, "prompt": "In welcher Sprache schrieb der Ire Samuel Beckett ursprünglich „Warten auf Godot“?", "answer": "Französisch", "wrong": ["Englisch", "Irisch", "Deutsch"]},
+    {"id": "literatur-mc-031", "type": "mc", "difficulty": 1, "prompt": "Welches Märchenmädchen bringt der Großmutter Kuchen und Wein und trifft den Wolf?", "answer": "Rotkäppchen", "wrong": ["Gretel", "Aschenputtel", "Goldmarie"]},
+    {"id": "literatur-mc-032", "type": "mc", "difficulty": 2, "prompt": "Wer schrieb „Momo“ und „Die unendliche Geschichte“?", "answer": "Michael Ende", "wrong": ["Otfried Preußler", "Erich Kästner", "Cornelia Funke"]},
+    {"id": "literatur-mc-033", "type": "mc", "difficulty": 3, "prompt": "Wer schrieb „Der Besuch der alten Dame“?", "answer": "Friedrich Dürrenmatt", "wrong": ["Max Frisch", "Bertolt Brecht", "Carl Zuckmayer"]},
+    {"id": "literatur-mc-034", "type": "mc", "difficulty": 4, "prompt": "Wer schrieb die „Schachnovelle“?", "answer": "Stefan Zweig", "wrong": ["Arthur Schnitzler", "Franz Werfel", "Leo Perutz"]},
+    {"id": "literatur-mc-035", "type": "mc", "difficulty": 5, "prompt": "Wer schrieb „Der Mann ohne Eigenschaften“?", "answer": "Robert Musil", "wrong": ["Hermann Broch", "Heimito von Doderer", "Elias Canetti"]},
 
     {"id": "literatur-estimate-001", "type": "estimate", "difficulty": 2, "prompt": "In welchem Jahr erschien der erste Harry-Potter-Band im englischen Original?", "answer": 1997, "unit": ""},
     {"id": "literatur-estimate-002", "type": "estimate", "difficulty": 3, "prompt": "In welchem Jahr erschien der erste Band der „Kinder- und Hausmärchen“ der Brüder Grimm?", "answer": 1812, "unit": ""},

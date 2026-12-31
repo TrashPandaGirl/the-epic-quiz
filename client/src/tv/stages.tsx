@@ -296,7 +296,7 @@ function Smart10({ v, s }: P) {
         <small>{s.category} {s.index + 1}/{s.count}</small>
       </Top>
       <div className="tv-question">{s.prompt}</div>
-      <div className="s10">
+      <div className="s10" style={{ gridTemplateRows: `repeat(${Math.ceil((s.items as S[]).length / 2)}, auto)` }}>
         {(s.items as S[]).map((it, i) => {
           const p = it.by ? byId(v, it.by.pid) : null;
           const cls = it.by ? (it.by.correct ? 'right' : 'miss') : it.answer !== null ? 'late' : '';
@@ -312,7 +312,7 @@ function Smart10({ v, s }: P) {
       </div>
       <div className="tv-sub">
         {s.stage === 'question-end' ? (banked.length ? <>Gesichert: {banked.map((o) => <span key={o.pid}>{o.name} <Pts n={o.banked} signed /></span>)}</> : 'Niemand hat etwas gesichert')
-          : turn && turn.chips > 0 ? <>{turn.name} riskiert <Chips n={turn.chips} /></> : 'Richtig bringt einen Chip. Falsch kostet alle.'}
+          : turn && turn.chips > 0 ? <>{turn.name} {turn.status === 'passed' ? 'sichert' : 'riskiert'} <Chips n={turn.chips} /></> : 'Richtig bringt einen Chip. Falsch kostet alle.'}
       </div>
     </>
   );
@@ -333,15 +333,15 @@ function Q1({ v, s }: P) {
       <div className="hints">
         {[0, 1, 2, 3].map((i) => hints[i] === undefined
           ? <div key={i} className="hint next"><b>{i + 1}</b></div>
-          : <div key={`${i}-${hints[i]}`} className={`hint ${s.falseHint === i ? 'false' : ''}`}><b>{i + 1}</b><span>{hints[i]}</span>{s.falseHint === i && <em>falsch</em>}</div>)}
+          : <div key={`${i}-${hints[i]}`} className={`hint ${s.falseHint === i ? 'false' : ''}`}><b>{i + 1}</b><span>{hints[i]}</span>{i === 0 && s.stage === 'hints' && <em className="sure">stimmt</em>}{s.falseHint === i && <em>falsch</em>}</div>)}
       </div>
       <Options
         options={s.options} correct={s.correct}
         voters={s.stage === 'reveal' ? (i) => results.filter((r) => r.answer === i).map((r) => { const p = byId(v, r.pid); return p && <Avatar key={r.pid} p={p} />; }) : undefined}
       />
       <div className="tv-sub">
-        {s.stage === 'reveal' ? (results.length ? results.map((r) => <span key={r.pid}>{r.name} <Pts n={r.gained} signed /></span>) : 'Niemand hat eingeloggt')
-          : s.allLocked ? <>Alle eingeloggt. Welcher Hinweis ist falsch? <Pts n={s.bonus} signed /></> : 'Je früher du einloggst, desto mehr Punkte'}
+        {s.stage === 'reveal' ? (results.length ? results.map((r) => <span key={r.pid}>{r.name} <Pts n={r.gained} signed /></span>) : 'Niemand hat geantwortet')
+          : s.allLocked ? <>Alle haben sich festgelegt. Welcher Hinweis ist falsch? <Pts n={s.bonus} signed /></> : s.shown === 1 ? 'Der erste Hinweis stimmt immer. Einer der nächsten drei ist falsch.' : 'Je früher du dich festlegst, desto mehr Punkte'}
       </div>
     </>
   );

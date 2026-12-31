@@ -9,8 +9,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dir = path.resolve(process.argv[2] ?? path.join(root, 'questions'));
 
 const TYPES = ['mc', 'estimate', 'order', 'smart10', 'q1'];
-const TARGET = { mc: 30, estimate: 4, order: 2, smart10: 2, q1: 3 };
-const MC_PER_DIFFICULTY = 6;
+const TARGET = { mc: 35, estimate: 4, order: 2, smart10: 2, q1: 3 };
+const MC_PER_DIFFICULTY = 7;
 const KEYS = {
   mc: { req: ['id', 'type', 'difficulty', 'prompt', 'answer', 'wrong'], opt: ['note'] },
   estimate: { req: ['id', 'type', 'difficulty', 'prompt', 'answer', 'unit'], opt: [] },

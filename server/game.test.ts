@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { Game } from './game.ts';
+import { Game, PLAYER_COLORS } from './game.ts';
 import { fakeCatalog, seeded } from './testing/fakeCatalog.ts';
 import { applyPhaseMultipliers, buildPlan } from './plan.ts';
-import { SCORING, blitzPoints, estimatePoints, millionBank, millionSafeAmount } from './scoring.ts';
-import { q1Points } from './rounds/q1.ts';
+import { MEDIUM_POINTS, SCORING, blitzPoints, estimatePoints, millionBank, millionSafeAmount } from './scoring.ts';
+import { q1Points, trueHintFirst } from './rounds/q1.ts';
 import { CEREMONY, ceremonyStep, placeGroups } from '../shared/ceremony.ts';
-import type { GameMode, GameSettings } from '../shared/types.ts';
+import type { GameMode, GameSettings, PlayerAction } from '../shared/types.ts';
 
 function setup(n = 3, mode: GameMode = 'ultimate', extra: Partial<GameSettings> = {}) {
   let t = 1_000_000;
@@ -173,7 +173,7 @@ describe('million', () => {
       c.game.hostAction({ type: 'next' });
       expect(c.r().stage).toBe('reveal');
       expect((c.game.playerView(hot).control as any).title).toMatch(new RegExp(`^Frage ${n}/15 · um \\d`));
-      expect(c.game.hostView('').stage!.lines[0]).toContain(`Frage ${n}/15`);
+      expect(c.game.hostView('', '').stage!.lines[0]).toContain(`Frage ${n}/15`);
       c.game.hostAction({ type: 'next' });
     }
     expect(c.r().outcome).toMatchObject({ pid: hot, reason: 'won' });
@@ -297,7 +297,12 @@ describe('smart10', () => {
     const [first, second] = r().order;
     const items = r().q.items;
     const right = (i: number) => items[i].answer;
+    const status = () => (game.playerView(first).control as any).status;
+    expect(status()).toBe('Zug 1 von 5');
+    expect(game.playerView(second).turn).toMatchObject({ pid: first, others: 'wählt ein Feld', over: false });
     game.playerAction(first, { type: 'smart10', item: 0, answer: right(0) });
+    expect(status()).toBe('Noch 4 Züge für dich');
+    expect(game.playerView(first).turn).toMatchObject({ pid: first, you: 'Richtig!', over: true });
     c.advance(4000);
     expect(r().turn).toBe(second);
     game.playerAction(second, { type: 'smart10', item: 1, answer: !right(1) });
@@ -311,10 +316,60 @@ describe('smart10', () => {
     expect(score(first)).toBe(200);
     expect(score(second)).toBe(0);
   });
+  it.each([[1, 10, 10], [2, 10, 5], [3, 9, 3], [4, 8, 2], [5, 10, 2], [6, 6, 1], [7, 7, 1], [8, 8, 1], [9, 9, 1], [10, 10, 1]])('%i players: %i fields, %i turns each', (n, fields, each) => {
+    const { game, ids, r, advance, score } = setup(n, 'smart10');
+    expect(r().q.items).toHaveLength(fields);
+    const turns: Record<string, number> = {};
+    while (r().stage !== 'question-end') {
+      const { turn, open, q } = r();
+      turns[turn] = (turns[turn] ?? 0) + 1;
+      const item = open.indexOf(false);
+      game.playerAction(turn, { type: 'smart10', item, answer: q.items[item].answer });
+      advance(4000);
+    }
+    expect(turns).toEqual(Object.fromEntries(ids.map((id) => [id, each])));
+    expect(ids.map(score)).toEqual(ids.map(() => each * 100));
+  });
+  it('turns of a player who is out go to nobody', () => {
+    const { game, r, advance } = setup(4, 'smart10');
+    const [first, second, third, fourth] = r().order;
+    const turns: string[] = [];
+    while (r().stage !== 'question-end') {
+      const { turn, open, q } = r();
+      turns.push(turn);
+      const item = open.indexOf(false);
+      game.playerAction(turn, { type: 'smart10', item, answer: turn === first ? !q.items[item].answer : q.items[item].answer });
+      advance(4000);
+    }
+    expect(turns).toEqual([first, second, third, fourth, second, third, fourth]);
+  });
+  it('more players than fields: those who had no turn start the next question', () => {
+    const { game, r, advance } = setup(12, 'smart10');
+    const waiting = r().order.slice(10);
+    while (r().stage !== 'question-end') {
+      const { turn, open, q } = r();
+      const item = open.indexOf(false);
+      game.playerAction(turn, { type: 'smart10', item, answer: q.items[item].answer });
+      advance(4000);
+    }
+    game.hostAction({ type: 'next' });
+    expect(r().order.slice(0, 2)).toEqual(waiting);
+  });
 });
 
 describe('q1', () => {
   const Q = SCORING.q1;
+  it('the first hint is always true; a false one moves to any later place, the others keep their order', () => {
+    const places = new Set<number>();
+    for (const roll of [0, 0.4, 0.99]) {
+      const q = trueHintFirst(['lie', 'a', 'b', 'c'], 0, () => roll);
+      expect(q.hints[q.falseHint]).toBe('lie');
+      expect(q.hints.filter((h) => h !== 'lie')).toEqual(['a', 'b', 'c']);
+      places.add(q.falseHint);
+    }
+    expect([...places]).toEqual([1, 2, 3]);
+    expect(trueHintFirst(['a', 'b', 'lie', 'c'], 2, () => 0)).toEqual({ hints: ['a', 'b', 'lie', 'c'], falseHint: 2 });
+  });
   it('earlier lock-in earns more; when all are in, the remaining hints follow quickly', () => {
     const { game, ids, r, advance, score } = setup(2, 'q1');
     const correct = r().q.correct;
@@ -362,8 +417,182 @@ describe('q1', () => {
   });
 });
 
+describe('who is on turn', () => {
+  it('blitz: the chooser of the category, then nobody', () => {
+    const { game, r, ids } = setup(3, 'blitz');
+    expect(game.playerView(ids[0]).turn).toMatchObject({ pid: r().chooser, others: 'wählt die Kategorie' });
+    game.playerAction(r().chooser, { type: 'category', index: 0 });
+    expect(game.tvView('', '').turn).toBeNull();
+  });
+  it('board: the chooser, then whoever buzzed', () => {
+    const { game, r, ids, advance } = setup(3, 'board');
+    expect(game.tvView('', '').turn).toMatchObject({ pid: r().chooser, you: 'Wähl ein Feld' });
+    const [col, row] = [0, r().cells[0][0].dd ? 1 : 0];
+    game.playerAction(r().chooser, { type: 'cell', col, row });
+    expect(game.tvView('', '').turn).toBeNull();
+    while (r().stage === 'reading') advance(1000);
+    game.playerAction(ids[1], { type: 'buzz', reaction: 200 });
+    for (let i = 0; i < 10 && r().stage === 'open'; i++) advance(500);
+    expect(game.tvView('', '').turn).toMatchObject({ pid: ids[1], others: 'antwortet' });
+  });
+  it('no player has the red of the turn, not even from an older saved game', () => {
+    const { game } = setup(10);
+    expect(new Set(game.state.players.map((p) => p.color)).size).toBe(10);
+    game.state.players[0].color = '#ff5d73';
+    const again = new Game({ catalog: fakeCatalog(1) }, JSON.parse(JSON.stringify(game.state)));
+    expect(PLAYER_COLORS).toContain(again.state.players[0].color);
+    expect(new Set(again.state.players.map((p) => p.color)).size).toBe(10);
+  });
+});
+
+describe('topics do not repeat across rounds', () => {
+  it('two boards and a tempo round share no category while there are enough', () => {
+    const catalog = fakeCatalog(5, 20);
+    const game = new Game({ catalog, now: () => 1, random: seeded(9) });
+    game.join('A', '🙂');
+    game.hostAction({ type: 'start', settings: { mode: 'ultimate', length: 'medium', shuffle: false, disabled: [] } });
+    const { heard } = catalog;
+    for (let c = 0; c < 6; c++) heard[`kat${c}`] = 5; // the first board
+    game.state.roundIndex = game.state.plan.findLastIndex((p) => p.kind === 'board');
+    game.hostAction({ type: 'next' });
+    const slugs = (game.state.round as any).categories.map((k: { slug: string }) => k.slug);
+    expect(slugs.filter((s: string) => Number(s.slice(3)) < 6)).toEqual([]);
+  });
+  it('questions come from the categories heard least; a new game starts from zero, a restart keeps the count', () => {
+    const catalog = fakeCatalog(5, 10);
+    const seen = Array.from({ length: 10 }, () => catalog.take('q1')!.categorySlug);
+    expect(new Set(seen).size).toBe(10);
+    const game = new Game({ catalog, random: seeded(2) });
+    game.join('A', '🙂');
+    game.hostAction({ type: 'start', settings: { mode: 'q1', length: 'short', shuffle: false, disabled: [] } });
+    expect(catalog.heard).toEqual({});
+    game.hostAction({ type: 'next' });
+    const next = fakeCatalog(1);
+    new Game({ catalog: next }, JSON.parse(JSON.stringify(game.state)));
+    expect(Object.values(next.heard)).toEqual([1]);
+  });
+});
+
+describe('angetippt zählt', () => {
+  type C = ReturnType<typeof setup>;
+  const pick = (c: C, pid: string, action: PlayerAction | null) => c.game.playerAction(pid, { type: 'pick', action });
+  const timeUp = (c: C) => c.advance(c.r().deadline - c.now());
+  /** Board without a host: `pid` has the buzzer. */
+  function answering(c: C, pid: string) {
+    c.game.playerAction(c.r().chooser, { type: 'cell', col: 0, row: c.r().cells[0][0].dd ? 1 : 0 });
+    timeUp(c);
+    c.advance(1000);
+    c.game.playerAction(pid, { type: 'buzz', reaction: 900 });
+    expect(c.r()).toMatchObject({ stage: 'answering', buzzed: pid });
+    return c.r().cells[0][c.r().current.row];
+  }
+
+  it('board: the option picked last counts, right up to the last moment', () => {
+    const c = setup(2, 'board', { noHost: true });
+    const cell = answering(c, c.ids[0]);
+    pick(c, c.ids[0], { type: 'choose', index: (cell.correct + 1) % 4 });
+    c.advance(c.r().deadline - c.now() - 1);
+    pick(c, c.ids[0], { type: 'choose', index: cell.correct });
+    expect(c.r().stage).toBe('answering'); // not final yet
+    c.advance(1);
+    expect(c.r()).toMatchObject({ stage: 'reveal', result: { pid: c.ids[0], correct: true } });
+    expect(c.score(c.ids[0])).toBeGreaterThan(0);
+  });
+  it('board: a wrong pick costs the points once, and the next race gets its full time', () => {
+    const c = setup(2, 'board', { noHost: true });
+    const cell = answering(c, c.ids[0]);
+    pick(c, c.ids[0], { type: 'choose', index: (cell.correct + 1) % 4 });
+    timeUp(c);
+    expect(c.r()).toMatchObject({ stage: 'open', tried: [c.ids[0]] });
+    expect(c.r().deadline).toBe(c.now() + SCORING.board.rebuzzSeconds * 1000);
+    expect(c.score(c.ids[0])).toBeLessThan(0);
+  });
+  it('board: taking the pick back means no answer; field and stake count as picked', () => {
+    const c = setup(2, 'board', { noHost: true });
+    const col = c.r().cells.findIndex((x: any[]) => x.some((k) => k.dd));
+    const row = c.r().cells[col].findIndex((k: any) => k.dd);
+    const chooser = c.r().chooser;
+    pick(c, chooser, { type: 'cell', col, row });
+    timeUp(c);
+    expect(c.r()).toMatchObject({ stage: 'wager', current: { col, row } });
+    pick(c, chooser, { type: 'wager', value: 0 });
+    timeUp(c);
+    expect(c.r()).toMatchObject({ stage: 'answering', wager: 0 });
+    pick(c, chooser, { type: 'choose', index: c.r().cells[col][row].correct });
+    pick(c, chooser, null);
+    timeUp(c);
+    expect(c.r().result).toMatchObject({ pid: chooser, correct: false });
+  });
+  it('smart10: the pick counts, without one it is a pass; the next player gets a full turn', () => {
+    const c = setup(2, 'smart10');
+    const [a, b] = c.r().order;
+    pick(c, a, { type: 'smart10', item: 0, answer: c.r().q.items[0].answer });
+    timeUp(c);
+    expect(c.r()).toMatchObject({ stage: 'turn-reveal', last: { pid: a, correct: true } });
+    timeUp(c);
+    expect(c.r()).toMatchObject({ stage: 'turn', turn: b });
+    timeUp(c);
+    expect(c.r()).toMatchObject({ stage: 'turn', turn: a, status: { [b]: 'passed' } });
+    expect(c.r().deadline).toBe(c.now() + SCORING.smart10.turnSeconds * 1000);
+  });
+  it('q1: hints keep coming, the pick counts at the very end with the value of that moment', () => {
+    const c = setup(2, 'q1');
+    pick(c, c.ids[0], { type: 'q1', answer: c.r().q.correct, falseHint: null });
+    for (const shown of [2, 3, 4]) { timeUp(c); expect(c.r()).toMatchObject({ stage: 'hints', shown, locks: {} }); }
+    timeUp(c);
+    expect(c.r().stage).toBe('reveal');
+    expect(c.score(c.ids[0])).toBe(SCORING.q1.byHintsShown[3]);
+  });
+  it('estimate: counts at the end and when the host closes; a confirmed guess is not replaced', () => {
+    const c = setup(3, 'estimate');
+    pick(c, c.ids[0], { type: 'number', value: 7 });
+    c.game.playerAction(c.ids[1], { type: 'number', value: 8 });
+    timeUp(c);
+    expect(c.r()).toMatchObject({ stage: 'reveal', guesses: { [c.ids[0]]: 7, [c.ids[1]]: 8 } });
+    c.game.hostAction({ type: 'next' });
+    pick(c, c.ids[2], { type: 'number', value: 9 });
+    c.game.hostAction({ type: 'next' });
+    expect(c.r()).toMatchObject({ stage: 'reveal', guesses: { [c.ids[2]]: 9 } });
+  });
+  it('finale: stakes and answers count, and closing the stakes never skips the question', () => {
+    const c = setup(2, 'ultimate', { noHost: true, disabled: ['blitz', 'board', 'estimate', 'million', 'smart10', 'q1'] });
+    c.game.state.players.forEach((p) => { p.score = 900; });
+    c.ids.forEach((id) => pick(c, id, { type: 'wager', value: 600 }));
+    timeUp(c);
+    expect(c.r()).toMatchObject({ stage: 'answer', wagers: { [c.ids[0]]: 600, [c.ids[1]]: 600 } });
+    pick(c, c.ids[0], { type: 'choose', index: c.r().q.correct });
+    timeUp(c);
+    expect(c.r().stage).toBe('reveal');
+    expect(c.ids.map(c.score)).toEqual([1500, 300]);
+  });
+  it('million: an unconfirmed order counts but is never quick; the hot seat still leaves with the bank', () => {
+    const c = setup(2, 'million', { noHost: true });
+    const order = [0, 1, 2, 3].map((pos) => c.r().ff.shown.indexOf(pos));
+    c.advance(1000);
+    pick(c, c.ids[0], { type: 'order', order });
+    timeUp(c);
+    expect(c.r()).toMatchObject({ stage: 'fastest-reveal', hot: c.ids[0] });
+    expect(c.r().ffAnswers[c.ids[0]].ms).toBe(SCORING.million.fastestSeconds * 1000);
+    c.game.hostAction({ type: 'next' });
+    expect(pick(c, c.ids[0], { type: 'lock', index: c.r().q.correct })).toBe(true);
+    timeUp(c);
+    expect(c.r().outcome).toMatchObject({ pid: c.ids[0], reason: 'quit' });
+  });
+  it('picks of another screen or nonsense change nothing', () => {
+    const c = setup(2, 'estimate');
+    pick(c, c.ids[0], { type: 'number', value: 7 });
+    c.game.hostAction({ type: 'skip' });
+    timeUp(c);
+    expect(c.r()).toMatchObject({ stage: 'reveal', guesses: {} });
+    c.game.hostAction({ type: 'next' });
+    for (const bad of [{ type: 'number', value: 'x' }, { type: 'quit' }, 'kaputt', { type: 'pick', action: null }]) pick(c, c.ids[0], bad as any);
+    timeUp(c);
+    expect(c.r()).toMatchObject({ stage: 'reveal', guesses: {} });
+  });
+});
+
 describe('award ceremony', () => {
-  const at = (n: number, ms: number) => ceremonyStep(ms, n);
+  const at = (n: number, ms: number) => { const { shown, drum } = ceremonyStep(ms, n); return { shown, drum }; };
   it('uncovers places from last to first; equal scores share a place', () => {
     const groups = placeGroups([{ n: 'a', score: 500 }, { n: 'b', score: 900 }, { n: 'c', score: 500 }, { n: 'd', score: -100 }]);
     expect(groups.map((g) => [g.place, g.players.map((p) => p.n).join()])).toEqual([[4, 'd'], [2, 'a,c'], [1, 'b']]);
@@ -482,7 +711,7 @@ describe('host undo', () => {
     const v = toAnswering(c);
     c.game.hostAction({ type: 'judge', correct: false });
     expect(c.score(c.ids[1])).toBe(-v);
-    expect(c.game.hostView('').undo).toBe(`✗ Falsch (−${v})`);
+    expect(c.game.hostView('', '').undo).toBe(`✗ Falsch (−${v})`);
     c.advance(3000);
     c.game.hostAction({ type: 'undo' });
     expect(c.score(c.ids[1])).toBe(0);
@@ -494,12 +723,12 @@ describe('host undo', () => {
   });
   it('steps back several actions, skips no-ops, refuses while paused', () => {
     const c = setup(2, 'board');
-    expect(c.game.hostView('').undo).toBe('Runde starten');
+    expect(c.game.hostView('', '').undo).toBe('Runde starten');
     c.game.hostAction({ type: 'judge', correct: true }); // nobody buzzed: no-op
-    expect(c.game.hostView('').undo).toBe('Runde starten');
+    expect(c.game.hostView('', '').undo).toBe('Runde starten');
     c.game.hostAction({ type: 'adjust', pid: c.ids[0], delta: 450 });
     c.game.hostAction({ type: 'adjust', pid: c.ids[0], delta: -150 });
-    expect(c.game.hostView('').undo).toBe('-150 Punkte – P0');
+    expect(c.game.hostView('', '').undo).toBe('-150 Punkte – P0');
     c.game.hostAction({ type: 'pause' });
     c.game.hostAction({ type: 'undo' });
     expect(c.score(c.ids[0])).toBe(300);
@@ -507,7 +736,7 @@ describe('host undo', () => {
     c.game.hostAction({ type: 'undo' });
     c.game.hostAction({ type: 'undo' });
     expect(c.score(c.ids[0])).toBe(0);
-    expect(c.game.hostView('').undo).toBe('Runde starten');
+    expect(c.game.hostView('', '').undo).toBe('Runde starten');
   });
   it('restores the time that was left on the round timer', () => {
     const c = setup(2, 'q1');
@@ -525,7 +754,7 @@ describe('host undo', () => {
     c.game.hostAction({ type: 'undo' });
     expect(c.game.state.phase).toBe('round');
     c.game.hostAction({ type: 'start', settings: c.game.state.settings });
-    expect(c.game.hostView('').undo).toBeNull();
+    expect(c.game.hostView('', '').undo).toBeNull();
   });
 });
 
@@ -545,6 +774,21 @@ describe('malformed input', () => {
     expect(c.r().ffAnswers).toEqual({});
     c.game.playerAction(c.ids[0], { type: 'order', order: [0, 1, 2, 3] });
     expect(Object.keys(c.r().ffAnswers)).toEqual([c.ids[0]]);
+  });
+  it('music: only known levels count, and the choice outlasts a game', () => {
+    const c = setup(2);
+    expect(c.game.tvView('', '').music).toBe('low');
+    for (const level of [undefined, null, 'loud', 3, {}, []]) c.game.hostAction({ type: 'music', level } as any);
+    expect(c.game.tvView('', '').music).toBe('low');
+    c.game.hostAction({ type: 'music', level: 'off' });
+    c.game.hostAction({ type: 'toLobby' });
+    expect(c.game.hostView('', '').music).toBe('off');
+  });
+  it('the host has the QR code while a game runs, the TV in the lobby', () => {
+    const c = setup(2);
+    expect([c.game.hostView('', 'qr').qr, c.game.tvView('', 'qr').qr]).toEqual(['qr', '']);
+    c.game.hostAction({ type: 'toLobby' });
+    expect([c.game.hostView('', 'qr').qr, c.game.tvView('', 'qr').qr]).toEqual(['', 'qr']);
   });
   it('host rename ignores non-string names', () => {
     const c = setup(2);
@@ -640,7 +884,7 @@ describe('ohne Quizmaster', () => {
     for (const mode of ['board', 'million', 'smart10', 'q1', 'estimate', 'blitz'] as GameMode[]) {
       const c = solo(5, mode);
       if (mode === 'board') buzzIn(c, c.ids[0]);
-      const stage = c.game.hostView('').stage!;
+      const stage = c.game.hostView('', '').stage!;
       expect(stage.answer).toBeUndefined();
       expect(stage.lines).toEqual(['Lösungen sind ausgeblendet, weil alle mitspielen.']);
       expect(stage.buttons.some((b) => b.action.type === 'judge')).toBe(false);
@@ -754,6 +998,8 @@ describe('faire Zeiten bei langsamer Leitung', () => {
     const c = setup(n, mode);
     c.game.connected = new Set(c.ids);
     c.ids.forEach((id, i) => c.game.lag.set(id, i === 0 ? 600 : 0));
+    c.game.reachable = () => true;
+    c.game.cleared.set(c.ids[0], 0); // the others cannot be asked, so nobody waits for them
     return c;
   }
 
@@ -771,14 +1017,28 @@ describe('faire Zeiten bei langsamer Leitung', () => {
     c.game.playerAction(c.r().chooser, { type: 'category', index: 0 });
     c.advance(12_000);
     expect(c.r().stage).toBe('question');
+    expect(c.game.awaited()).toEqual([c.ids[0]]);
     c.advance(500); c.game.playerAction(c.ids[0], { type: 'choose', index: c.r().q.correct, reaction: 11_900 });
     expect(c.score(c.ids[0])).toBe(0);
     c.advance(100); // nobody left to wait for
     expect(c.r().stage).toBe('reveal');
     expect(c.score(c.ids[0])).toBe(101);
-    c.game.lag.set(c.ids[0], 60_000);
     c.advance(SCORING.revealSeconds * 1000);
-    c.advance(12_000 + L.graceMaxMs);
+    c.advance(12_000 + L.graceMaxMs - 1);
+    expect(c.r().stage).toBe('question');
+    c.advance(1);
+    expect(c.r().stage).toBe('reveal');
+  });
+  it('a phone that has answered after the end cannot send anything more, and one that left is not waited for', () => {
+    const c = far('blitz');
+    c.game.playerAction(c.r().chooser, { type: 'category', index: 0 });
+    c.game.cleared.set(c.ids[1], 0);
+    c.advance(12_000);
+    c.game.cleared.set(c.ids[0], c.now());
+    expect(c.game.playerAction(c.ids[0], { type: 'choose', index: 0, reaction: 1 })).toBe(false);
+    expect(c.game.awaited()).toEqual([c.ids[1]]);
+    c.game.reachable = () => false;
+    c.advance(0);
     expect(c.r().stage).toBe('reveal');
   });
   it('a pause does not count, and nobody can claim more than the connection explains', () => {
@@ -835,6 +1095,7 @@ describe('faire Zeiten bei langsamer Leitung', () => {
     c.advance(400); c.game.playerAction(c.ids[1], { type: 'buzz', reaction: 400 });
     c.advance(550);
     expect(c.r().stage).toBe('open');
+    expect(c.game.deadline()! - c.r().deadline).toBe(L.graceBuzzerMs);
     c.game.playerAction(c.ids[0], { type: 'buzz', reaction: 350 });
     c.advance(SCORING.board.buzzWindowMs);
     expect(c.r().buzzed).toBe(c.ids[0]);
@@ -857,5 +1118,384 @@ describe('between rounds', () => {
     game.hostAction({ type: 'undo' });
     game.hostAction({ type: 'undo' });
     expect(tv()).toMatchObject({ phase: 'scores', before: { [a]: 0, [b]: 0 } });
+  });
+});
+
+describe('gemeinsamer Zeitpunkt', () => {
+  const LEAD = 400;
+  function shared(n: number, mode: GameMode, extra: Partial<GameSettings> = {}) {
+    const g = setup(0, mode, extra);
+    g.game.lead = LEAD;
+    const ids = Array.from({ length: n }, (_, i) => g.game.join(`P${i}`, '🙂').id);
+    ids.forEach((id) => g.game.connected.add(id));
+    g.game.hostAction({ type: 'start', settings: { mode, length: 'short', shuffle: false, disabled: [], ...extra } });
+    g.game.hostAction({ type: 'next' });
+    return { ...g, ids };
+  }
+
+  it('TV and phones get the same moment, the host sees everything at once', () => {
+    const { game, ids, now } = shared(2, 'estimate');
+    expect(game.tvView('', '').showAt).toBe(now() + LEAD);
+    for (const id of ids) expect(game.playerView(id).showAt).toBe(now() + LEAD);
+    expect(game.hostView('', '').showAt).toBe(0);
+  });
+
+  it('the time to answer starts when the question is visible', () => {
+    const { game, ids, r, now, advance, score } = shared(2, 'blitz');
+    game.playerAction(r().chooser, { type: 'category', index: 0 });
+    expect(r().deadline).toBe(now() + LEAD + SCORING.blitz.seconds * 1000);
+    advance(LEAD + 1000);
+    for (const id of ids) game.playerAction(id, { type: 'choose', index: r().q.correct, reaction: 1000 });
+    expect(score(ids[0])).toBe(blitzPoints(11_000, 12_000));
+    expect(game.tvView('', '').showAt).toBe(now() + LEAD); // the solution comes together, too
+  });
+
+  it('answers that do not change the screen for everybody are shown at once', () => {
+    const { game, ids, r, now, advance } = shared(2, 'blitz');
+    game.playerAction(r().chooser, { type: 'category', index: 0 });
+    advance(LEAD + 1000);
+    game.playerAction(ids[0], { type: 'choose', index: 0, reaction: 900 });
+    expect(game.playerView(ids[0]).showAt).toBeLessThan(now());
+  });
+
+  it('buzzer: pressing between the opening and green is a false start with its full lock', () => {
+    const { game, ids, r, now } = shared(2, 'board');
+    game.playerAction(r().chooser, { type: 'cell', col: 0, row: 0 });
+    game.playerAction(ids[0], { type: 'buzz', reaction: null }); // while reading
+    game.hostAction({ type: 'next' }); // open now
+    const green = now() + LEAD;
+    expect(r().openedAt).toBe(green);
+    game.playerAction(ids[1], { type: 'buzz', reaction: null }); // before green
+    expect(r().buzzes).toEqual([]);
+    for (const id of ids) expect(r().lockedUntil[id]).toBe(green + SCORING.board.earlyBuzzLockMs);
+  });
+});
+
+describe('Bereit-Check und Vorausschicken', () => {
+  const READY = SCORING.ready;
+  const TRIP = 100;
+  /** Like on the server: devices confirm their screens. The first screen of the round is already visible. */
+  function live(n: number, mode: GameMode, extra: Partial<GameSettings> = {}) {
+    const g = setup(0, mode, extra);
+    g.game.waits = true;
+    g.game.trip = TRIP;
+    g.game.tvs.add('tv:1');
+    const ids = Array.from({ length: n }, (_, i) => g.game.join(`P${i}`, '🙂').id);
+    ids.forEach((id) => g.game.connected.add(id));
+    const all = ['tv:1', ...ids];
+    const arrive = (keys = all) => keys.forEach((k) => g.game.arrived(k, g.game.state.screen!));
+    g.game.hostAction({ type: 'start', settings: { mode, length: 'short', shuffle: false, disabled: [], ...extra } });
+    g.game.hostAction({ type: 'next' });
+    return { ...g, ids, all, arrive };
+  }
+
+  it('a new question stays hidden until everybody has it, then the time starts', () => {
+    const { game, ids, r, now, advance, arrive } = live(2, 'estimate');
+    expect(game.playerView(ids[0])).toMatchObject({ held: true });
+    advance(700);
+    arrive(['tv:1', ids[0]]);
+    expect(game.waitingFor()).toEqual(['P1']);
+    expect(game.playerView(ids[0]).held).toBe(true);
+    arrive([ids[1]]);
+    expect(game.playerView(ids[0])).toMatchObject({ held: false, showAt: now() + TRIP });
+    expect(r().deadline).toBe(now() + TRIP + SCORING.estimate.seconds * 1000);
+  });
+
+  it('waits only so long, and not again for whoever is still missing', () => {
+    const { game, ids, r, now, advance, arrive } = live(2, 'estimate');
+    arrive(['tv:1', ids[0]]);
+    advance(READY.question - 1);
+    expect(game.state.gate).not.toBeNull();
+    advance(1);
+    expect(game.playerView(ids[0])).toMatchObject({ held: false, showAt: now() + TRIP });
+    expect(r().deadline).toBe(now() + TRIP + SCORING.estimate.seconds * 1000);
+    advance(TRIP);
+    game.hostAction({ type: 'skip' }); // another question
+    expect(game.waitingFor()).toEqual(['P0', 'Fernseher']);
+    arrive([ids[1]]); // back again
+    arrive(['tv:1', ids[0]]);
+    game.hostAction({ type: 'skip' });
+    expect(game.waitingFor()).toEqual(['P0', 'P1', 'Fernseher']);
+  });
+
+  it('the host can go on without the missing ones; "next" never skips a question nobody has seen', () => {
+    for (const type of ['goAhead', 'next'] as const) {
+      const { game, r, now } = live(2, 'estimate');
+      game.hostAction({ type });
+      expect(game.state.gate).toBeNull();
+      expect(game.state.showAt).toBe(now() + TRIP);
+      expect(r().stage).toBe('question');
+    }
+  });
+
+  it('a removed player does not hold up the game', () => {
+    const { game, ids, arrive } = live(2, 'estimate');
+    arrive(['tv:1', ids[0]]);
+    game.hostAction({ type: 'kick', pid: ids[1] });
+    expect(game.state.gate).toBeNull();
+  });
+
+  it('solutions are neither held nor sent ahead', () => {
+    const { game, ids, r, now, advance, arrive } = live(2, 'estimate');
+    arrive();
+    advance(TRIP + SCORING.estimate.seconds * 1000 - 1);
+    expect(r().stage).toBe('question');
+    advance(1);
+    expect(r().stage).toBe('reveal');
+    expect(game.playerView(ids[0])).toMatchObject({ held: false, showAt: now() });
+  });
+
+  it('the buzzer is prepared while everybody reads and turns green at the planned moment', () => {
+    const { game, ids, r, now, advance, arrive } = live(2, 'board');
+    arrive(); advance(TRIP);
+    game.playerAction(r().chooser, { type: 'cell', col: 0, row: 0 });
+    arrive(); advance(TRIP);
+    const green = r().openAt;
+    advance(green - READY.aheadMs - now());
+    expect(r().stage).toBe('open');
+    expect(game.playerView(ids[0])).toMatchObject({ held: true, showAt: green });
+    expect(game.hostView('', '').showAt).toBe(green); // nor does the host's panel run ahead
+    arrive();
+    expect(game.playerView(ids[0])).toMatchObject({ held: false, showAt: green });
+    advance(500);
+    game.playerAction(ids[0], { type: 'buzz', reaction: 40 }); // much too early, whatever the phone says
+    expect(r().buzzes).toEqual([]);
+    expect(r().lockedUntil[ids[0]]).toBe(green + SCORING.board.earlyBuzzLockMs);
+    advance(green - now() + 300);
+    game.playerAction(ids[1], { type: 'buzz', reaction: 290 });
+    expect(r().buzzes).toEqual([{ pid: ids[1], ms: 290 }]);
+  });
+
+  it('"open the buzzer now" also works once it is prepared', () => {
+    const { game, r, now, advance, arrive } = live(2, 'board');
+    arrive(); advance(TRIP);
+    game.playerAction(r().chooser, { type: 'cell', col: 0, row: 0 });
+    arrive(); advance(TRIP);
+    advance(r().openAt - READY.aheadMs - now());
+    arrive();
+    game.hostAction({ type: 'next' });
+    expect(r()).toMatchObject({ stage: 'open', openedAt: now() + TRIP, deadline: now() + TRIP + SCORING.board.buzzSeconds * 1000 });
+  });
+
+  it('a prepared hint does not lower the points before it appears, nor is it skipped', () => {
+    const { game, ids, r, now, advance, arrive } = live(2, 'q1');
+    arrive(); advance(TRIP);
+    advance(SCORING.q1.hintSeconds * 1000 - READY.aheadMs);
+    expect(r().shown).toBe(2);
+    const visible = game.state.showAt!;
+    expect(visible).toBe(now() + READY.aheadMs);
+    for (const id of ids) game.playerAction(id, { type: 'q1', answer: 0, falseHint: null, shown: 1 });
+    expect(r().locks[ids[0]].shown).toBe(1);
+    expect(r().shown).toBe(2);
+    expect(r().deadline).toBe(visible + SCORING.q1.fastHintSeconds * 1000);
+  });
+
+  it('without a host the next question is there before the solution leaves the screen', () => {
+    const { game, ids, r, now, advance, arrive } = live(2, 'estimate', { noHost: true });
+    arrive(); advance(TRIP);
+    for (const id of ids) game.playerAction(id, { type: 'number', value: 5 });
+    const due = game.tvView('', '').autoNextAt!;
+    expect(due).toBe(now() + SCORING.noHost.revealSeconds * 1000);
+    advance(due - READY.aheadMs - now());
+    expect(r()).toMatchObject({ stage: 'question', index: 1 });
+    arrive();
+    expect(game.state.showAt).toBe(due);
+    expect(r().deadline).toBe(due + SCORING.estimate.seconds * 1000);
+  });
+
+  it('a pause stops the waiting; afterwards everything is as far away as before', () => {
+    const { game, ids, now, advance, arrive } = live(2, 'estimate');
+    arrive(['tv:1', ids[0]]);
+    advance(1000);
+    game.hostAction({ type: 'pause' });
+    advance(60_000);
+    arrive([ids[1]]);
+    expect(game.playerView(ids[0])).toMatchObject({ held: true, paused: true });
+    game.hostAction({ type: 'resume' });
+    expect(game.playerView(ids[0])).toMatchObject({ held: false, paused: false, showAt: now() + TRIP });
+  });
+
+  it('a late tap counts for its own question only', () => {
+    const { game, ids, r, advance, arrive } = live(2, 'estimate');
+    arrive(); advance(TRIP);
+    const { ticket } = game.playerView(ids[0]);
+    expect(game.playerAction(ids[0], { type: 'number', value: 5 }, ticket)).toBe(true);
+    game.hostAction({ type: 'skip' });
+    expect(game.playerAction(ids[1], { type: 'number', value: 5 }, ticket)).toBe(false);
+    expect(r().guesses).toEqual({});
+  });
+
+  it('after a broken connection the time still counts from the tap, as far as the server saw it break', () => {
+    const { game, ids, r, now, advance, arrive } = live(2, 'blitz');
+    arrive(); advance(TRIP);
+    game.playerAction(r().chooser, { type: 'category', index: 0 });
+    arrive(); advance(game.state.showAt! - now() + 6000);
+    game.outage.set(ids[0], 5000);
+    for (const id of ids) game.playerAction(id, { type: 'choose', index: 0, reaction: 1200 });
+    expect(r().answers[ids[0]].msLeft).toBe(12_000 - 1200);
+    expect(r().answers[ids[1]].msLeft).toBe(12_000 - 5500); // was never gone: only the usual allowance
+  });
+
+  it('phones get nothing they do not draw', () => {
+    const { game, ids, r, now, advance, arrive } = live(3, 'blitz');
+    arrive(); advance(TRIP);
+    game.playerAction(r().chooser, { type: 'category', index: 0 });
+    arrive(); advance(game.state.showAt! - now() + 1000);
+    const before = game.playerView(ids[2]);
+    game.playerAction(ids[0], { type: 'choose', index: 0 });
+    expect(game.playerView(ids[2])).toEqual(before); // others' answers are no news for this phone
+    expect(JSON.stringify(before).length).toBeLessThan(900);
+  });
+
+  it('without any phone the clock stands still, and nobody loses time', () => {
+    const { game, ids, r, now, advance, arrive } = live(2, 'estimate');
+    arrive(); advance(TRIP);
+    advance(10_000);
+    const left = r().deadline - now();
+    expect(game.phonesGone()).toBe(true);
+    expect(game.tvView('', '')).toMatchObject({ paused: true, noPhones: true });
+    advance(60_000);
+    expect(r().stage).toBe('question');
+    expect(game.phonesBack()).toBe(true);
+    expect(r().deadline - now()).toBe(left);
+    expect(game.runningSince(now() - 65_000)).toBe(5000); // the pause does not count as being cut off
+    expect(game.phonesBack()).toBe(false);
+  });
+
+  it('a tap that arrives first ends that pause and counts; a pause by the host stays', () => {
+    const { game, ids, r, advance, arrive } = live(2, 'estimate');
+    arrive(); advance(TRIP);
+    game.phonesGone();
+    advance(5000);
+    expect(game.playerAction(ids[0], { type: 'number', value: 7 })).toBe(true);
+    expect(r().guesses[ids[0]]).toBe(7);
+    game.hostAction({ type: 'pause' });
+    expect(game.phonesGone()).toBe(false);
+    expect(game.phonesBack()).toBe(false);
+    expect(game.playerAction(ids[0], { type: 'number', value: 8 })).toBe(false);
+  });
+
+  it('nothing to stop where no clock is running', () => {
+    const { game } = setup(2);
+    game.hostAction({ type: 'toLobby' });
+    expect(game.phonesGone()).toBe(false);
+  });
+
+  it('asking to join twice with the same key makes one player', () => {
+    const { game } = setup(0);
+    const key = 'ab'.repeat(12);
+    expect(game.join('Tobi', '🦊', key)).toBe(game.join('Tobi', '🦊', key));
+    expect(game.byToken(key)?.name).toBe('Tobi');
+    expect(game.join('Tobi', '🦊').name).toBe('Tobi 2');
+  });
+
+  it('a new phone takes over the seat: same player and points, the old phone is out', () => {
+    const c = setup(2, 'estimate');
+    const [p] = c.game.state.players;
+    p.score = 450;
+    const old = p.token;
+    const key = 'cd'.repeat(12);
+    expect(c.game.named(' p0 ')).toBe(p);
+    expect(c.game.takeOver(p, key).id).toBe(c.ids[0]);
+    expect(c.game.byToken(old)).toBeUndefined();
+    expect(c.game.join('P0', '🙂', key)).toBe(p); // asked again after a broken connection
+    expect(c.game.state.players).toHaveLength(2);
+    expect(c.game.playerAction(c.ids[0], { type: 'number', value: 7 })).toBe(true);
+    expect(p.score).toBe(450);
+  });
+});
+
+describe('Ultimate Mittel: ausgewogenere Runden', () => {
+  /** A medium game that stands at the first round of this kind, with the multiplier that round has there. */
+  function medium(kind: string, n = 3, extra: Partial<GameSettings> = {}) {
+    let t = 1_000_000;
+    const game = new Game({ catalog: fakeCatalog(7), now: () => t, random: seeded(3) });
+    const ids = Array.from({ length: n }, (_, i) => game.join(`P${i}`, '🙂').id);
+    game.hostAction({ type: 'start', settings: { mode: 'ultimate', length: 'medium', shuffle: false, disabled: [], ...extra } });
+    game.state.roundIndex = game.state.plan.findIndex((p) => p.kind === kind);
+    const intro = game.tvView('', '').round!;
+    game.hostAction({ type: 'next' });
+    const score = (pid: string) => game.state.players.find((p) => p.id === pid)!.score;
+    return { game, ids, intro, r: () => game.state.round as any, score, mult: game.state.plan[game.state.roundIndex].multiplier, advance: (ms: number) => { t += ms; game.tick(); } };
+  }
+  const openDoppelpack = (c: ReturnType<typeof medium>) => {
+    const col = c.r().cells.findIndex((cl: any[]) => cl.some((x) => x.dd));
+    const chooser = c.r().chooser;
+    c.game.playerAction(chooser, { type: 'cell', col, row: c.r().cells[col].findIndex((x: any) => x.dd) });
+    return chooser;
+  };
+
+  it('smaller boards, more short questions', () => {
+    const plan = buildPlan({ mode: 'ultimate', length: 'medium', shuffle: false, disabled: [] });
+    expect(plan.map((r) => r.opts)).toEqual([{ count: 7 }, { columns: 4 }, { count: 5 }, { seats: 2 }, { count: 3 }, { count: 5 }, { columns: 4 }, {}]);
+    expect(medium('board').r().cells).toHaveLength(4);
+  });
+  it('only medium Ultimate has values of its own, in any order of the rounds', () => {
+    for (const mode of ['ultimate', 'board', 'million', 'smart10', 'q1', 'estimate', 'blitz'] as GameMode[]) {
+      for (const length of ['short', 'medium', 'long'] as const) {
+        for (const shuffle of [false, true]) {
+          const rounds = buildPlan({ mode, length, shuffle, disabled: [] }, seeded(4)).filter((r) => r.kind !== 'finale');
+          const own = mode === 'ultimate' && length === 'medium';
+          expect(rounds.every((r) => (own ? r.points === MEDIUM_POINTS : r.points === undefined))).toBe(true);
+          if (!own) expect(rounds.filter((r) => r.kind === 'board').every((r) => r.opts.columns === 6)).toBe(true);
+        }
+      }
+    }
+  });
+  it('Tempo: 200 plus up to 200', () => {
+    const c = medium('blitz');
+    c.game.playerAction(c.r().chooser, { type: 'category', index: 0 });
+    for (const id of c.ids) c.game.playerAction(id, { type: 'choose', index: c.r().q.correct, reaction: 0 });
+    expect(c.score(c.ids[0])).toBe(400 * c.mult);
+    expect(c.intro.subtitle).toBe('Bis zu 400 Punkte pro Frage');
+    expect(c.intro.rules).toContain('Richtig = 200 Punkte + bis zu 200 Tempo-Bonus.');
+  });
+  it('Zehn auf einen Streich: a chip is worth 250', () => {
+    const c = medium('smart10');
+    const pid = c.r().turn;
+    c.game.playerAction(pid, { type: 'smart10', item: 0, answer: c.r().q.items[0].answer });
+    while (c.r().stage !== 'question-end') c.game.hostAction({ type: 'next' }); // everybody passes
+    expect(c.score(pid)).toBe(250 * c.mult);
+    expect(c.intro.rules).toContain('Richtig = 1 Chip (250 Punkte). Weitermachen oder passen.');
+  });
+  it('Die Million: guessing along earns 100, and the phone says so', () => {
+    const c = medium('million');
+    c.game.hostAction({ type: 'next' });
+    c.game.hostAction({ type: 'next' });
+    const other = c.ids.find((id) => id !== c.r().hot)!;
+    expect(c.game.playerView(other).control).toMatchObject({ hint: `+${100 * c.mult} wenn richtig – geheim` });
+    c.game.playerAction(other, { type: 'choose', index: c.r().q.correct });
+    c.game.playerAction(c.r().hot, { type: 'lock', index: c.r().q.correct });
+    c.game.hostAction({ type: 'next' });
+    expect(c.score(other)).toBe(100 * c.mult);
+    expect(c.intro.rules).toContain('Alle anderen raten mit: +100 pro richtiger Antwort.');
+  });
+  it('Doppelpack: at most 1000 × multiplier, however many points somebody has', () => {
+    const c = medium('board');
+    for (const p of c.game.state.players) p.score = 8000;
+    const chooser = openDoppelpack(c);
+    expect(c.game.playerView(chooser).control).toMatchObject({ ui: 'wager', max: 1000 * c.mult, limited: true });
+    c.game.playerAction(chooser, { type: 'wager', value: 8000 });
+    expect(c.r().wager).toBe(1000 * c.mult);
+    expect(c.intro.subtitle).toBe('4 Kategorien · 20 Felder');
+    expect(c.intro.rules.at(-1)).toMatch(/höchstens 1.?000 Punkte/);
+    // twice as much on the board that counts twice; with few points it is still 500 × multiplier
+    const late = medium('board', 3, { disabled: ['blitz', 'estimate', 'million', 'smart10', 'q1'] });
+    late.game.state.plan[late.game.state.roundIndex].multiplier = 2;
+    late.game.state.players.forEach((p) => { p.score = 8000; });
+    expect(late.game.tvView('', '').round!.rules.at(-1)).toMatch(/höchstens 2.?000 Punkte/);
+    expect(late.game.playerView(openDoppelpack(late)).control).toMatchObject({ max: 2000 });
+    const poor = medium('board');
+    const control = poor.game.playerView(openDoppelpack(poor)).control;
+    expect(control).toMatchObject({ max: 500 * poor.mult });
+    expect(control).not.toHaveProperty('limited'); // the button may say "Alles"
+  });
+  it('a medium game saved before keeps the values it was started with', () => {
+    const c = medium('board');
+    for (const r of c.game.state.plan) delete r.points; // as older versions saved it
+    for (const p of c.game.state.players) p.score = 8000;
+    const old = new Game({ catalog: fakeCatalog(7), now: () => 1_000_000 }, JSON.parse(JSON.stringify(c.game.state)));
+    const chooser = openDoppelpack({ ...c, game: old, r: () => old.state.round as any });
+    expect(old.playerView(chooser).control).toMatchObject({ max: 8000 });
   });
 });

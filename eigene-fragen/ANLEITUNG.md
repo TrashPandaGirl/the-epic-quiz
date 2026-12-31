@@ -1,5 +1,9 @@
 # Eigene Fragen ins Quiz bringen
 
+**Am einfachsten geht es im Panel:** in der Lobby unter „Eigene Fragen“ auf „Frage schreiben“ tippen. Auswahlfragen, Schätzfragen, Reihenfolgen und falsche Hinweise sind dort sofort im Spiel, ohne Datei und ohne Neustart. Sie landen in `aus-dem-panel.json` in diesem Ordner.
+
+Der Rest dieser Anleitung ist für Dateien von Hand: für viele Fragen auf einmal, für eigene Kategorien und für „Zehn auf einen Streich“.
+
 ## In fünf Schritten
 
 1. In diesem Ordner die Datei `_vorlage.json` kopieren.
@@ -39,7 +43,8 @@ Anführungszeichen um Texte müssen gerade sein (`"`). Zwischen zwei Einträgen 
 | `smart10` | Zehn auf einen Streich | `prompt`, `answerKind`, 10 × `items` mit `label` und `answer` | Zehn auf einen Streich |
 | `q1` | Ein Hinweis ist falsch | `answer`, 4 × `hints`, `falseHint`, 3 × `wrong` | Ein Hinweis ist falsch |
 
-- **`falseHint`** zählt ab 0: `0` = erster Hinweis ist falsch, `3` = vierter.
+- **`falseHint`** zählt ab 0: `0` = erster Hinweis ist falsch, `3` = vierter. Im Spiel stimmt der erste Hinweis immer: Bei `0` rückt der falsche an eine zufällige spätere Stelle. Am besten also gleich `1` bis `3` nehmen und die Hinweise von schwer nach leicht ordnen.
+- **`items`** bei `smart10`: Immer 10 angeben. Das Spiel nimmt davon so viele, dass alle gleich oft drankommen, bei 4 Spielern zum Beispiel 8 zufällige.
 - **`answerKind`** bei `smart10`: `"bool"` (Antworten `true`/`false`), `"number"` (Zahlen) oder `"choice"`. Bei `"choice"` zusätzlich `"choices": ["A", "B"]`, und jede `answer` ist eine davon.
 
 ## Schwierigkeit
@@ -62,4 +67,4 @@ Beim Einrichten im Panel gibt es **„Eigene Fragen bevorzugen“** (standardmä
 
 Jede Frage kommt erst wieder, wenn die passenden anderen verbraucht sind („zurücksetzen“ im Panel fängt von vorne an).
 
-**Tipp:** Wer die Fragen geschrieben hat, kennt die Lösungen. Am besten moderiert diese Person als Quizmaster.
+**Tipp:** Wer die Fragen geschrieben hat, kennt die Lösungen. Auch die Liste im Panel zeigt sie. Am besten moderiert diese Person als Quizmaster.

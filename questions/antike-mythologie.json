@@ -33,6 +33,11 @@
     {"id": "antike-mythologie-mc-028", "type": "mc", "difficulty": 5, "prompt": "Welche Herrscherin von Palmyra lehnte sich im 3. Jahrhundert gegen Rom auf und eroberte sogar Ägypten?", "answer": "Zenobia", "wrong": ["Boudicca", "Berenike", "Semiramis"]},
     {"id": "antike-mythologie-mc-029", "type": "mc", "difficulty": 5, "prompt": "Welcher ägyptische Gott der Schrift und Weisheit wurde meist mit dem Kopf eines Ibis dargestellt?", "answer": "Thot", "wrong": ["Anubis", "Ptah", "Horus"]},
     {"id": "antike-mythologie-mc-030", "type": "mc", "difficulty": 5, "prompt": "Welcher Athener Staatsmann setzte 508/507 v. Chr. die Reformen durch, die als Geburtsstunde der Demokratie gelten?", "answer": "Kleisthenes", "wrong": ["Solon", "Perikles", "Drakon"]},
+    {"id": "antike-mythologie-mc-031", "type": "mc", "difficulty": 1, "prompt": "Wie heißt der griechische Gott des Meeres?", "answer": "Poseidon", "wrong": ["Hades", "Apollon", "Ares"]},
+    {"id": "antike-mythologie-mc-032", "type": "mc", "difficulty": 2, "prompt": "Welches Wesen mit Stierkopf hauste im Labyrinth auf Kreta?", "answer": "Minotaurus", "wrong": ["Zentaur", "Zyklop", "Sphinx"]},
+    {"id": "antike-mythologie-mc-033", "type": "mc", "difficulty": 3, "prompt": "Welcher Vulkan begrub 79 n. Chr. die Stadt Pompeji?", "answer": "Vesuv", "wrong": ["Ätna", "Stromboli", "Santorin"]},
+    {"id": "antike-mythologie-mc-034", "type": "mc", "difficulty": 4, "prompt": "Welcher Anführer der Gallier unterlag 52 v. Chr. bei Alesia gegen Caesar?", "answer": "Vercingetorix", "wrong": ["Ambiorix", "Arminius", "Brennus"]},
+    {"id": "antike-mythologie-mc-035", "type": "mc", "difficulty": 5, "prompt": "Wie heißt in der nordischen Mythologie der Wolf, der bei Ragnarök Odin verschlingt?", "answer": "Fenrir", "wrong": ["Sköll", "Garm", "Geri"]},
 
     {"id": "antike-mythologie-estimate-001", "type": "estimate", "difficulty": 3, "prompt": "Wie hoch war die Cheops-Pyramide ursprünglich?", "answer": 146, "unit": "m"},
     {"id": "antike-mythologie-estimate-002", "type": "estimate", "difficulty": 3, "prompt": "In welchem Jahr v. Chr. wurde Rom der Sage nach gegründet?", "answer": 753, "unit": "v. Chr."},
